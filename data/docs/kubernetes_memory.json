@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-003",
+    "title":  "Kubernetes container memory limits",
+    "source_url":  "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+    "topic":  "kubernetes",
+    "content":  "Resource requests influence scheduling, while memory limits constrain container memory. Exceeding a limit can lead to a process being killed under memory pressure. OOMKilled in a container termination status indicates an out-of-memory kill; investigate workload and node context. Inspect pod status, configured limits and memory use during representative load. Investigate growth and concurrency before deciding whether changing a limit is appropriate."
+}

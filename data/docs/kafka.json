@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-011",
+    "title":  "Kafka consumer group lag",
+    "source_url":  "https://kafka.apache.org/42/operations/basic-kafka-operations/",
+    "topic":  "messaging",
+    "content":  "The Kafka consumer group tool can describe group offsets and lag by topic partition. For example, bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group my-group reports committed offsets, log-end offsets, lag and assigned consumer details when available. Use the appropriate broker address and group. Growing lag means committed progress is falling behind the end of the log; inspect trends by partition, consumer health, processing time and errors. Lag alone does not establish the cause, and committed offsets may not exactly represent work in progress."
+}

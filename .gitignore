@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.aws/
+*.pem
+*.key
+data/private/
+data/indexes/
+data/uploads/
+mlruns/
+mlartifacts/
+mlflow.db

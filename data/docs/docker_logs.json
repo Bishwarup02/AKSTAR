@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-007",
+    "title":  "Docker daemon logs",
+    "source_url":  "https://docs.docker.com/engine/daemon/logs/",
+    "topic":  "docker",
+    "content":  "Docker daemon logs help diagnose daemon failures and configuration problems. Their location depends on the host and logging setup. On many Linux systems using systemd, journalctl -xu docker.service shows daemon logs. Docker Desktop on macOS and Windows with WSL2 stores VM service logs in init.log; Windows containers use the Windows Event Log. Correlate timestamps and components with the failure. Daemon logs are distinct from container application output, which docker logs can inspect when supported by the logging setup."
+}

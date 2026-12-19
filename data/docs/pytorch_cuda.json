@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-008",
+    "title":  "PyTorch CUDA memory management",
+    "source_url":  "https://docs.pytorch.org/docs/stable/notes/cuda.html#memory-management",
+    "topic":  "machine_learning",
+    "content":  "PyTorch uses a caching allocator for CUDA memory. torch.cuda.memory_allocated() reports memory occupied by tensors, while torch.cuda.memory_reserved() reports memory managed by the allocator. Unused cached memory can still appear as used in nvidia-smi. For an out-of-memory error, inspect peak memory, competing GPU processes and workload size, including batch size and input dimensions. torch.cuda.empty_cache() releases unused cached memory for other GPU applications, but does not free live tensors. Compare measurements before and after changes."
+}

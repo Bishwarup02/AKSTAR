@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-005",
+    "title":  "Spring Boot Actuator health endpoints",
+    "source_url":  "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html",
+    "topic":  "spring_boot",
+    "content":  "Spring Boot Actuator offers endpoints for monitoring and interacting with applications. The health endpoint supplies health information and is mapped by default to /actuator/health when available and exposed over HTTP. Endpoint access and exposure are configurable. For a failing health probe, inspect the response and application logs, and check the configured endpoint path, port, exposure and security. The health details visible to a caller depend on configuration."
+}

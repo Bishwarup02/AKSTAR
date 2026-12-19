@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-004",
+    "title":  "Kubernetes service DNS names",
+    "source_url":  "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+    "topic":  "kubernetes",
+    "content":  "Kubernetes DNS provides Service names in the form service.namespace.svc.cluster-domain. The cluster domain is often cluster.local but is configurable. An unqualified name normally uses the querying pod namespace search path, so a service in another namespace may need a namespace-qualified name. For UnknownHostException or NXDOMAIN, inspect the service name and namespace, pod DNS search domains and cluster DNS. A successful fully qualified lookup with a failed short lookup suggests examining search-path configuration."
+}

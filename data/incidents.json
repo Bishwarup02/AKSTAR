@@ -1,0 +1,182 @@
+[
+  {
+    "incident_id": "INC-001",
+    "service": "checkout-api",
+    "title": "Checkout stalls after repeated payment cancellations",
+    "error": "HikariPool-1 - Connection is not available, request timed out after 30000ms.",
+    "evidence": "Active connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.",
+    "root_cause": "A cancellation handler returned early without closing its JDBC connection.",
+    "resolution": "The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline."
+  },
+  {
+    "incident_id": "INC-002",
+    "service": "checkout-api",
+    "title": "Checkout stalls during the nightly inventory update",
+    "error": "HikariPool-1 - Connection is not available, request timed out after 30000ms.",
+    "evidence": "Database sessions waited on row locks held by the inventory job. Active connections dropped as soon as the batch transaction committed.",
+    "root_cause": "The inventory job held one transaction open across the full update. Blocked checkout requests kept their connections occupied.",
+    "resolution": "The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts."
+  },
+  {
+    "incident_id": "INC-003",
+    "service": "catalog-api",
+    "title": "Java heap out of memory",
+    "error": "java.lang.OutOfMemoryError: Java heap space",
+    "evidence": "Heap usage rose after every catalog export and remained high after full garbage collection. A heap dump showed large retained product lists.",
+    "root_cause": "The export job accumulated all product records in memory before writing the output.",
+    "resolution": "The team streamed records in batches and verified stable heap usage during repeated exports."
+  },
+  {
+    "incident_id": "INC-004",
+    "service": "model-training",
+    "title": "CUDA out of memory",
+    "error": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 512 MiB.",
+    "evidence": "GPU memory reached capacity during the first training batch after sequence length was increased.",
+    "root_cause": "The larger input sequences increased activation memory beyond available GPU capacity.",
+    "resolution": "The team reduced the micro-batch size and enabled gradient accumulation. Training completed without allocation failures."
+  },
+  {
+    "incident_id": "INC-005",
+    "service": "notification-api",
+    "title": "Kubernetes CrashLoopBackOff",
+    "error": "Back-off restarting failed container notification-api",
+    "evidence": "Previous container logs showed a configuration file not found error. The process exited with code 1 immediately after startup.",
+    "root_cause": "A deployment referenced a configuration file that was not mounted into the container.",
+    "resolution": "The team corrected the ConfigMap volume mount and verified that the pod became ready without restarting."
+  },
+  {
+    "incident_id": "INC-006",
+    "service": "recommendation-api",
+    "title": "Kubernetes OOMKilled",
+    "error": "Last State: Terminated; Reason: OOMKilled; Exit Code: 137",
+    "evidence": "Container memory reached its configured limit during concurrent recommendation requests. Kubernetes reported OOMKilled.",
+    "root_cause": "Concurrent requests loaded separate copies of a large model, exceeding the container memory limit.",
+    "resolution": "The team reused a single model instance per worker and validated memory limits under load."
+  },
+  {
+    "incident_id": "INC-007",
+    "service": "local-gateway",
+    "title": "Docker port conflict",
+    "error": "Bind for 0.0.0.0:8080 failed: port is already allocated",
+    "evidence": "Docker listed another running container publishing host port 8080. The new container never started.",
+    "root_cause": "Two containers attempted to bind the same host port.",
+    "resolution": "The team changed the new container host port to 8081 and confirmed both services were reachable."
+  },
+  {
+    "incident_id": "INC-008",
+    "service": "orders-api",
+    "title": "REST API 401 Unauthorized",
+    "error": "HTTP/1.1 401 Unauthorized; WWW-Authenticate: Bearer error=\"invalid_token\"",
+    "evidence": "Requests with a newly issued token succeeded while requests using the cached token failed. Token expiration preceded the request time.",
+    "root_cause": "The client reused an expired access token instead of refreshing it.",
+    "resolution": "The team refreshed tokens before expiration and verified authenticated requests succeeded."
+  },
+  {
+    "incident_id": "INC-009",
+    "service": "payment-gateway",
+    "title": "REST API 503 Service Unavailable",
+    "error": "HTTP/1.1 503 Service Unavailable",
+    "evidence": "Gateway logs reported no healthy upstream endpoints. Payment pods failed readiness checks while initializing.",
+    "root_cause": "A rollout temporarily removed all ready payment instances before replacements became ready.",
+    "resolution": "The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment."
+  },
+  {
+    "incident_id": "INC-010",
+    "service": "inventory-api",
+    "title": "DNS resolution failure",
+    "error": "java.net.UnknownHostException: inventory-db",
+    "evidence": "DNS lookups for inventory-db returned NXDOMAIN, while the fully qualified service name resolved successfully from the application pod.",
+    "root_cause": "The database service was in a different Kubernetes namespace and the application used an unqualified hostname.",
+    "resolution": "The team configured the fully qualified service DNS name and verified successful database connections."
+  },
+  {
+    "incident_id": "INC-011",
+    "service": "reporting-api",
+    "title": "SQL query timeout",
+    "error": "SQLServerException: The query has timed out.",
+    "evidence": "The execution plan showed a full table scan on a large orders table. No blocking sessions were present.",
+    "root_cause": "The reporting query filtered on an unindexed date column.",
+    "resolution": "The team added an appropriate index after reviewing the execution plan and confirmed the query completed within its timeout."
+  },
+  {
+    "incident_id": "INC-012",
+    "service": "session-api",
+    "title": "Redis connection failure",
+    "error": "redis.exceptions.ConnectionError: Error 111 connecting to redis:6379. Connection refused.",
+    "evidence": "DNS resolved the Redis hostname, but TCP connections were refused. Redis logs showed the server was listening on port 6380.",
+    "root_cause": "The client configuration retained the old Redis port after a configuration change.",
+    "resolution": "The team aligned the client port with the Redis service and verified session reads and writes."
+  },
+  {
+    "incident_id": "INC-013",
+    "service": "event-processor",
+    "title": "Kafka consumer lag",
+    "error": "Consumer group order-events lag exceeded 50000 records",
+    "evidence": "Producer throughput remained stable while consumer processing time increased after a synchronous external API call was introduced.",
+    "root_cause": "The blocking external API call reduced consumer throughput below the incoming message rate.",
+    "resolution": "The team introduced bounded concurrent processing while preserving required ordering and verified that lag returned to baseline."
+  },
+  {
+    "incident_id": "INC-014",
+    "service": "public-api",
+    "title": "SSL certificate expiration",
+    "error": "SSLHandshakeException: PKIX path validation failed: validity check failed",
+    "evidence": "The certificate presented by the endpoint had a notAfter date earlier than the current time. Multiple clients failed TLS validation.",
+    "root_cause": "The automated certificate renewal job failed and the expired certificate remained deployed.",
+    "resolution": "The team renewed and deployed the certificate, verified the certificate chain and configured expiry alerts."
+  },
+  {
+    "incident_id": "INC-015",
+    "service": "logging-service",
+    "title": "Disk space exhaustion",
+    "error": "OSError: [Errno 28] No space left on device",
+    "evidence": "Filesystem usage reached 100 percent. Large application log files occupied most of the volume and had not rotated for weeks.",
+    "root_cause": "Log rotation was disabled after a configuration change.",
+    "resolution": "The team archived old logs according to retention policy, restored rotation and verified free disk space."
+  },
+  {
+    "incident_id": "INC-016",
+    "service": "billing-api",
+    "title": "Spring Boot startup failure",
+    "error": "APPLICATION FAILED TO START: Failed to configure a DataSource: url attribute is not specified",
+    "evidence": "Startup logs showed no active production profile. The database URL existed only in the production configuration.",
+    "root_cause": "The deployment omitted the Spring Boot active profile setting.",
+    "resolution": "The team restored SPRING_PROFILES_ACTIVE=prod and verified successful application startup."
+  },
+  {
+    "incident_id": "INC-017",
+    "service": "search-api",
+    "title": "Incorrect environment variable",
+    "error": "ValueError: invalid literal for int() with base 10: 'thirty'",
+    "evidence": "Startup failed while parsing REQUEST_TIMEOUT_SECONDS. The deployment manifest contained the value thirty instead of a numeric string.",
+    "root_cause": "An environment variable was supplied in an invalid format.",
+    "resolution": "The team corrected the value to 30 and added configuration validation with clear startup errors."
+  },
+  {
+    "incident_id": "INC-018",
+    "service": "llm-gateway",
+    "title": "LLM API rate limiting",
+    "error": "HTTP 429 Too Many Requests",
+    "evidence": "Provider metrics showed the request rate exceeded the configured quota during a traffic burst. Responses included retry guidance.",
+    "root_cause": "Concurrent requests were sent without a shared rate limiter.",
+    "resolution": "The team added quota-aware throttling, bounded exponential backoff with jitter and verified recovery under burst traffic."
+  },
+  {
+    "incident_id": "INC-019",
+    "service": "embedding-service",
+    "title": "Embedding dimension mismatch",
+    "error": "InvalidArgumentError: Collection expecting embedding with dimension of 384, got 768",
+    "evidence": "Existing ChromaDB records used 384-dimensional embeddings. A newly deployed embedding model produced vectors with 768 dimensions.",
+    "root_cause": "The embedding model was changed without rebuilding the vector collection.",
+    "resolution": "The team created a new collection, re-embedded the documents with the new model and used the same model for query embeddings."
+  },
+  {
+    "incident_id": "INC-020",
+    "service": "rag-retriever",
+    "title": "Vector database retrieval failure",
+    "error": "Retrieval returned zero matching documents",
+    "evidence": "The collection contained indexed documents and unfiltered similarity search returned results. Filtered searches used source_type=incident, but stored metadata used source_type=synthetic_incident.",
+    "root_cause": "The retrieval metadata filter did not match the values written during ingestion.",
+    "resolution": "The team aligned the filter with the ingestion schema and added regression tests for filtered retrieval."
+  }
+]

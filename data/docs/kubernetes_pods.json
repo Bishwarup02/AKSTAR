@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-002",
+    "title":  "Kubernetes pod crashes and debugging",
+    "source_url":  "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/",
+    "topic":  "kubernetes",
+    "content":  "Repeated container startup failures can result in CrashLoopBackOff. Inspect kubectl describe pod \u003cpod\u003e for state, last termination reason, exit code and events. Use kubectl logs \u003cpod\u003e -c \u003ccontainer\u003e for current logs and add --previous for the prior container instance. Compare startup errors with commands, environment variables and mounted files. kubectl exec can inspect running containers with suitable tools; kubectl debug can use an ephemeral container or create a debugging copy, subject to permissions."
+}

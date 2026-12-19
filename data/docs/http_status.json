@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-010",
+    "title":  "HTTP response status codes for incident diagnosis",
+    "source_url":  "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+    "topic":  "http",
+    "content":  "HTTP status codes classify request results. A 401 response means valid authentication credentials are missing and normally includes a WWW-Authenticate challenge. 403 means the server understood the request but refuses it; 404 indicates the resource was not found or its existence is not disclosed. 429 indicates rate limiting and may include Retry-After. 500 indicates a server error; 502 an invalid upstream response received by a gateway; 503 temporary inability to handle a request; and 504 an upstream response timeout at a gateway. Inspect headers and correlated logs before assigning a root cause."
+}

@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-009",
+    "title":  "Chroma collections and document storage",
+    "source_url":  "https://docs.trychroma.com/docs/collections/add-data",
+    "topic":  "vector_database",
+    "content":  "Chroma stores records in collections. Records have IDs and can include documents, metadata and embeddings. When documents are supplied without embeddings, the collection embedding function can generate embeddings; embeddings can also be supplied explicitly. Supplied embeddings must match collection dimensions. For retrieval, use stable IDs and metadata identifying the source, such as a document ID and URL. Investigate ingestion failures by checking IDs, collection selection, embedding configuration and dimensionality; use consistent embeddings for records and queries."
+}

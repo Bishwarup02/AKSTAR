@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-001",
+    "title":  "HikariCP connection pool timeouts",
+    "source_url":  "https://github.com/brettwooldridge/HikariCP#frequently-used",
+    "topic":  "database",
+    "content":  "HikariCP manages a pool of JDBC connections. maximumPoolSize limits idle and in-use connections. When the pool is full, a caller waits up to connectionTimeout milliseconds for a connection before a SQLException; the default is 30000 ms. A timeout does not identify its cause. Investigate long-running or blocked queries, transaction duration and connections not closed. leakDetectionThreshold logs a possible leak when a connection stays out beyond the threshold; a long-held connection is not proof of a leak. Return connections promptly, such as with Java try-with-resources, and consider database capacity when sizing the pool."
+}

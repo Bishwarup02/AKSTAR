@@ -1,0 +1,7 @@
+﻿{
+    "document_id":  "DOC-006",
+    "title":  "Docker port publishing and troubleshooting",
+    "source_url":  "https://docs.docker.com/engine/network/port-publishing/",
+    "topic":  "docker",
+    "content":  "Docker port publishing maps a host port to a container port. For example, -p 8081:80 maps host port 8081 to container port 80. If startup fails because a host port is allocated, inspect running containers and other host processes using it, then choose an available host port or stop the conflicting service when appropriate. Published ports bind to all host addresses by default unless a host address is specified. Binding to 127.0.0.1 restricts access to the Docker host."
+}
