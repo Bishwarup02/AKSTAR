@@ -43,9 +43,9 @@ def load_incidents(file_path: str) -> list[dict[str, object]]:
     with open(file_path,"r",encoding="utf-8") as file:
       incidents=json.load(file)
 
-      for incident in incidents:
-         record=build_incident_record(incident)
-         records.append(record)
+    for incident in incidents:
+        record=build_incident_record(incident)
+        records.append(record)
     return records
 
 
@@ -74,14 +74,9 @@ def build_document_record(document: dict[str, str]) -> dict[str, object]:
     }
 
 def load_documents(directory: str) -> list[dict[str, object]]:
-
-      documents=[]
-
-      for file_path in Path(documents).glob("*.json"):
-          with open(file_path, "r", encoding="utf-8") as file:
-             docx=json.load(file)
-      document=build_document_record(docx)
-      documents.append(document)
-          
-      return documents
-                
+    documents = []
+    for file_path in sorted(Path(directory).glob("*.json")):
+        with open(file_path, "r", encoding="utf-8-sig") as file:
+            document = json.load(file)
+        documents.append(build_document_record(document))
+    return documents

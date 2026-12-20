@@ -15,3 +15,5 @@ data/uploads/
 mlruns/
 mlartifacts/
 mlflow.db
+data/chroma_db/
+data/processed_chunks.json
