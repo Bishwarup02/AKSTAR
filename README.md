@@ -23,7 +23,11 @@ python build_index.py
 ```
 
 Then try a query in Python.
+<p align="center">
+  <img src="akstar-logo.png" width="250">
+</p>
 
+<h1 align="center">AKSTAR</h1>
 ```python
 from akstar.retrieval import hybrid_search
 from akstar.reranker import rerank
