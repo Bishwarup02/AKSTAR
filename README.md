@@ -1,5 +1,9 @@
 # AKSTAR
+<p align="center">
+  <img src="akstar-logo.png" width="250">
+</p>
 
+<h1 align="center">AKSTAR</h1>
 **AI-powered Knowledge System for Troubleshooting, Analysis and Resolution**
 
 AKSTAR is a production support assistant in development. The first problem I’m tackling is finding useful evidence for an engineer investigating an application error.
@@ -23,11 +27,7 @@ python build_index.py
 ```
 
 Then try a query in Python.
-<p align="center">
-  <img src="akstar-logo.png" width="250">
-</p>
 
-<h1 align="center">AKSTAR</h1>
 ```python
 from akstar.retrieval import hybrid_search
 from akstar.reranker import rerank
