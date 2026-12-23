@@ -73,24 +73,19 @@ def bm25_search(
     
     retrieved_bm25 = []
 
-    
-
-    
-
-    
-
-    
 
     scores = bm25.get_scores(tokenized_query)
 
     top_indices = np.argsort(scores)[::-1][:top_k]
 
     for i in top_indices:
+        if scores[i] <= 0:
+            continue
         retrieved_bm25.append({
             "chunk_id": ids[i],
             "document_chunk": documents[i],
             "chunk_metadata": metadatas[i],
-            "bm25_score": float(scores[i])
+            "bm25_score": scores[i]
         })
 
     return retrieved_bm25
@@ -115,7 +110,10 @@ def reciprocal_rank_fusion(
             chunk_id=result["chunk_id"]
             scores[chunk_id]=scores.get(chunk_id,0)+(1/(k+rank))
 
-            documents[chunk_id]=result.copy()
+            if chunk_id not in documents:
+                documents[chunk_id] = {}
+                
+            documents[chunk_id].update(result)
 
     sorted_ids=sorted(scores, key=scores.get, reverse=True)
 

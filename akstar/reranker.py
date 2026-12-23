@@ -20,6 +20,9 @@ def rerank(query: str,results: list[dict], top_k: int = 5) -> list[dict]:
     sorted_indexs=np.argsort(scores)[::-1][:top_k]
 
     for index in sorted_indexs:
-        document.append(results[index])
+        document.append({
+        **results[index],
+        "rerank_score": scores[index]
+    })
 
     return document

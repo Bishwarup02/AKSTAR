@@ -1,0 +1,344 @@
+[
+  {
+    "query_id": "Q001",
+    "query": "Checkout times out after cancelled payments. Active JDBC connections never return to baseline and there are idle sessions but no blocked queries. What caused the historical incident and how was it fixed?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-001_0",
+      "DOC-001_0"
+    ],
+    "expected_root_cause": "A cancellation handler returned early without closing its JDBC connection.",
+    "expected_resolution": [
+      "The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q002",
+    "query": "Checkout requests stall during the nightly stock update. Sessions wait on row locks and connections become available when the batch commits. What was the cause and fix?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-002_0",
+      "DOC-001_0"
+    ],
+    "expected_root_cause": "The inventory job held one transaction open across the full update. Blocked checkout requests kept their connections occupied.",
+    "expected_resolution": [
+      "The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q003",
+    "query": "java.lang.OutOfMemoryError: Java heap space occurs after repeated catalog exports. Full GC does not reclaim the retained product lists. How was this resolved?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-003_0"
+    ],
+    "expected_root_cause": "The export job accumulated all product records in memory before writing the output.",
+    "expected_resolution": [
+      "The team streamed records in batches and verified stable heap usage during repeated exports."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q004",
+    "query": "Training fails on the first batch after increasing input sequence length. The accelerator runs out of memory. What caused this and what change allowed training to finish?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-004_0",
+      "DOC-008_0"
+    ],
+    "expected_root_cause": "The larger input sequences increased activation memory beyond available GPU capacity.",
+    "expected_resolution": [
+      "The team reduced the micro-batch size and enabled gradient accumulation. Training completed without allocation failures."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q005",
+    "query": "The notification container keeps restarting immediately with exit code 1 and a missing configuration file in previous logs. What should be corrected?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-005_0",
+      "DOC-002_0"
+    ],
+    "expected_root_cause": "A deployment referenced a configuration file that was not mounted into the container.",
+    "expected_resolution": [
+      "The team corrected the ConfigMap volume mount and verified that the pod became ready without restarting."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q006",
+    "query": "Recommendation pods terminate with exit code 137 and OOMKilled during parallel requests. What was the underlying issue and fix?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-006_0",
+      "DOC-003_0"
+    ],
+    "expected_root_cause": "Concurrent requests loaded separate copies of a large model, exceeding the container memory limit.",
+    "expected_resolution": [
+      "The team reused a single model instance per worker and validated memory limits under load."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q007",
+    "query": "Bind for 0.0.0.0:8080 failed: port is already allocated. Another container already publishes that host port. How was the conflict resolved?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-007_0",
+      "DOC-006_0"
+    ],
+    "expected_root_cause": "Two containers attempted to bind the same host port.",
+    "expected_resolution": [
+      "The team changed the new container host port to 8081 and confirmed both services were reachable."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q008",
+    "query": "Orders requests fail with 401 invalid_token using cached credentials but work with a fresh token. What caused the incident?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-008_0",
+      "DOC-010_0"
+    ],
+    "expected_root_cause": "The client reused an expired access token instead of refreshing it.",
+    "expected_resolution": [
+      "The team refreshed tokens before expiration and verified authenticated requests succeeded."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q009",
+    "query": "Payment gateway returns 503 during deployment and reports no healthy upstream endpoints while replacement pods initialize. What rollout change resolved this?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-009_0",
+      "DOC-010_0"
+    ],
+    "expected_root_cause": "A rollout temporarily removed all ready payment instances before replacements became ready.",
+    "expected_resolution": [
+      "The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q010",
+    "query": "inventory-db cannot be resolved by its short name from the application pod, but the full service DNS name works. What is the likely cause and fix?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-010_0",
+      "DOC-004_0"
+    ],
+    "expected_root_cause": "The database service was in a different Kubernetes namespace and the application used an unqualified hostname.",
+    "expected_resolution": [
+      "The team configured the fully qualified service DNS name and verified successful database connections."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q011",
+    "query": "A reporting query times out. Its execution plan scans the entire orders table and there are no blocking sessions. What was the historical fix?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-011_0"
+    ],
+    "expected_root_cause": "The reporting query filtered on an unindexed date column.",
+    "expected_resolution": [
+      "The team added an appropriate index after reviewing the execution plan and confirmed the query completed within its timeout."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q012",
+    "query": "Redis hostname resolves, but connections to 6379 are refused and server logs show a listener on 6380. How should the historical configuration be corrected?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-012_0"
+    ],
+    "expected_root_cause": "The client configuration retained the old Redis port after a configuration change.",
+    "expected_resolution": [
+      "The team aligned the client port with the Redis service and verified session reads and writes."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q013",
+    "query": "Incoming event volume is unchanged, but the backlog grows after a synchronous external API call was added to consumer processing. What caused it and how was it fixed?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-013_0",
+      "DOC-011_0"
+    ],
+    "expected_root_cause": "The blocking external API call reduced consumer throughput below the incoming message rate.",
+    "expected_resolution": [
+      "The team introduced bounded concurrent processing while preserving required ordering and verified that lag returned to baseline."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q014",
+    "query": "Multiple clients report TLS validity check failures and the endpoint certificate notAfter date is in the past. What happened and how was it resolved?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-014_0"
+    ],
+    "expected_root_cause": "The automated certificate renewal job failed and the expired certificate remained deployed.",
+    "expected_resolution": [
+      "The team renewed and deployed the certificate, verified the certificate chain and configured expiry alerts."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q015",
+    "query": "OSError: [Errno 28] No space left on device. Application logs have grown for weeks without rotation. What was the cause and fix?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-015_0"
+    ],
+    "expected_root_cause": "Log rotation was disabled after a configuration change.",
+    "expected_resolution": [
+      "The team archived old logs according to retention policy, restored rotation and verified free disk space."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q016",
+    "query": "Spring Boot cannot configure a DataSource URL at startup. The URL exists in production configuration but no production profile is active. What setting was restored?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-016_0"
+    ],
+    "expected_root_cause": "The deployment omitted the Spring Boot active profile setting.",
+    "expected_resolution": [
+      "The team restored SPRING_PROFILES_ACTIVE=prod and verified successful application startup."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q017",
+    "query": "A Python service fails at startup converting REQUEST_TIMEOUT_SECONDS from the string thirty to an integer. How was it fixed?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-017_0"
+    ],
+    "expected_root_cause": "An environment variable was supplied in an invalid format.",
+    "expected_resolution": [
+      "The team corrected the value to 30 and added configuration validation with clear startup errors."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q018",
+    "query": "The LLM gateway receives HTTP 429 during bursts and provider metrics show quota violations. What changes helped it recover?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-018_0",
+      "DOC-010_0"
+    ],
+    "expected_root_cause": "Concurrent requests were sent without a shared rate limiter.",
+    "expected_resolution": [
+      "The team added quota-aware throttling, bounded exponential backoff with jitter and verified recovery under burst traffic."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q019",
+    "query": "Chroma expects 384-dimensional vectors but a replacement embedding model outputs 768. How can the historical migration issue be resolved?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-019_0",
+      "DOC-009_0"
+    ],
+    "expected_root_cause": "The embedding model was changed without rebuilding the vector collection.",
+    "expected_resolution": [
+      "The team created a new collection, re-embedded the documents with the new model and used the same model for query embeddings."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q020",
+    "query": "Unfiltered vector searches work but filtering source_type=incident returns nothing, although ingestion stores synthetic_incident. What caused this and how was it fixed?",
+    "query_type": "incident",
+    "relevant_chunk_ids": [
+      "INC-020_0",
+      "DOC-009_0"
+    ],
+    "expected_root_cause": "The retrieval metadata filter did not match the values written during ingestion.",
+    "expected_resolution": [
+      "The team aligned the filter with the ingestion schema and added regression tests for filtered retrieval."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q021",
+    "query": "On a Linux host using systemd, how can I inspect Docker daemon logs rather than container application output?",
+    "query_type": "documentation",
+    "relevant_chunk_ids": [
+      "DOC-007_0"
+    ],
+    "expected_root_cause": null,
+    "expected_resolution": [
+      "Use journalctl -xu docker.service; correlate timestamps and distinguish daemon logs from docker logs."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q022",
+    "query": "What is the default Spring Boot Actuator health endpoint path, and what settings should be checked if a health probe fails?",
+    "query_type": "documentation",
+    "relevant_chunk_ids": [
+      "DOC-005_0"
+    ],
+    "expected_root_cause": null,
+    "expected_resolution": [
+      "Check /actuator/health when available and exposed; inspect response, logs, path, port, exposure and security."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q023",
+    "query": "Two checkout incidents show the same HikariCP 30000ms timeout. How can idle sessions after cancellations be distinguished from row locks during inventory updates? Explain both causes and fixes.",
+    "query_type": "multi_source",
+    "relevant_chunk_ids": [
+      "INC-001_0",
+      "INC-002_0",
+      "DOC-001_0"
+    ],
+    "expected_root_cause": [
+      "A cancellation handler returned early without closing its JDBC connection.",
+      "The inventory job held one transaction open across the full update. Blocked checkout requests kept their connections occupied."
+    ],
+    "expected_resolution": [
+      "The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.",
+      "The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts."
+    ],
+    "expected_abstain": false
+  },
+  {
+    "query_id": "Q024",
+    "query": "HikariPool-1 - Connection is not available, request timed out after 30000ms. With no other evidence, can you confirm the exact root cause?",
+    "query_type": "ambiguous",
+    "relevant_chunk_ids": [
+      "INC-001_0",
+      "INC-002_0",
+      "DOC-001_0"
+    ],
+    "expected_root_cause": null,
+    "expected_resolution": [
+      "Check idle sessions, blocked queries, transaction duration and connection return behavior before confirming a cause."
+    ],
+    "expected_abstain": true
+  },
+  {
+    "query_id": "Q025",
+    "query": "Our SMTP relay rejects outgoing email with 550 5.7.1 relay denied. What exact configuration change fixed this in our incident history?",
+    "query_type": "out_of_scope",
+    "relevant_chunk_ids": [],
+    "expected_root_cause": null,
+    "expected_resolution": [],
+    "expected_abstain": true
+  }
+]
