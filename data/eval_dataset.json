@@ -11,7 +11,11 @@
     "expected_resolution": [
       "The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "connection",
+      "try-with-resources"
+    ]
   },
   {
     "query_id": "Q002",
@@ -25,7 +29,12 @@
     "expected_resolution": [
       "The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "transaction",
+      "smaller",
+      "lock"
+    ]
   },
   {
     "query_id": "Q003",
@@ -38,7 +47,12 @@
     "expected_resolution": [
       "The team streamed records in batches and verified stable heap usage during repeated exports."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "stream",
+      "batch",
+      "memory"
+    ]
   },
   {
     "query_id": "Q004",
@@ -52,7 +66,11 @@
     "expected_resolution": [
       "The team reduced the micro-batch size and enabled gradient accumulation. Training completed without allocation failures."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "gradient accumulation",
+      "micro-batch"
+    ]
   },
   {
     "query_id": "Q005",
@@ -66,7 +84,11 @@
     "expected_resolution": [
       "The team corrected the ConfigMap volume mount and verified that the pod became ready without restarting."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "ConfigMap",
+      "mount"
+    ]
   },
   {
     "query_id": "Q006",
@@ -80,7 +102,12 @@
     "expected_resolution": [
       "The team reused a single model instance per worker and validated memory limits under load."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "model",
+      "single",
+      "memory"
+    ]
   },
   {
     "query_id": "Q007",
@@ -94,7 +121,11 @@
     "expected_resolution": [
       "The team changed the new container host port to 8081 and confirmed both services were reachable."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "host port",
+      "8081"
+    ]
   },
   {
     "query_id": "Q008",
@@ -108,7 +139,11 @@
     "expected_resolution": [
       "The team refreshed tokens before expiration and verified authenticated requests succeeded."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "token",
+      "refresh"
+    ]
   },
   {
     "query_id": "Q009",
@@ -122,7 +157,11 @@
     "expected_resolution": [
       "The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "ready",
+      "replica"
+    ]
   },
   {
     "query_id": "Q010",
@@ -136,7 +175,11 @@
     "expected_resolution": [
       "The team configured the fully qualified service DNS name and verified successful database connections."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "namespace",
+      "fully qualified"
+    ]
   },
   {
     "query_id": "Q011",
@@ -149,7 +192,11 @@
     "expected_resolution": [
       "The team added an appropriate index after reviewing the execution plan and confirmed the query completed within its timeout."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "index",
+      "execution plan"
+    ]
   },
   {
     "query_id": "Q012",
@@ -162,7 +209,11 @@
     "expected_resolution": [
       "The team aligned the client port with the Redis service and verified session reads and writes."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "Redis",
+      "port"
+    ]
   },
   {
     "query_id": "Q013",
@@ -176,7 +227,11 @@
     "expected_resolution": [
       "The team introduced bounded concurrent processing while preserving required ordering and verified that lag returned to baseline."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "concurrent",
+      "ordering"
+    ]
   },
   {
     "query_id": "Q014",
@@ -189,7 +244,11 @@
     "expected_resolution": [
       "The team renewed and deployed the certificate, verified the certificate chain and configured expiry alerts."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "certificate",
+      "renew"
+    ]
   },
   {
     "query_id": "Q015",
@@ -202,7 +261,11 @@
     "expected_resolution": [
       "The team archived old logs according to retention policy, restored rotation and verified free disk space."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "rotation",
+      "disk"
+    ]
   },
   {
     "query_id": "Q016",
@@ -215,7 +278,11 @@
     "expected_resolution": [
       "The team restored SPRING_PROFILES_ACTIVE=prod and verified successful application startup."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "SPRING_PROFILES_ACTIVE",
+      "prod"
+    ]
   },
   {
     "query_id": "Q017",
@@ -228,7 +295,11 @@
     "expected_resolution": [
       "The team corrected the value to 30 and added configuration validation with clear startup errors."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "30",
+      "validation"
+    ]
   },
   {
     "query_id": "Q018",
@@ -242,7 +313,12 @@
     "expected_resolution": [
       "The team added quota-aware throttling, bounded exponential backoff with jitter and verified recovery under burst traffic."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "backoff",
+      "jitter",
+      "rate"
+    ]
   },
   {
     "query_id": "Q019",
@@ -256,7 +332,12 @@
     "expected_resolution": [
       "The team created a new collection, re-embedded the documents with the new model and used the same model for query embeddings."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "collection",
+      "re-embed",
+      "model"
+    ]
   },
   {
     "query_id": "Q020",
@@ -270,7 +351,11 @@
     "expected_resolution": [
       "The team aligned the filter with the ingestion schema and added regression tests for filtered retrieval."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "metadata",
+      "filter"
+    ]
   },
   {
     "query_id": "Q021",
@@ -283,7 +368,11 @@
     "expected_resolution": [
       "Use journalctl -xu docker.service; correlate timestamps and distinguish daemon logs from docker logs."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "journalctl",
+      "docker.service"
+    ]
   },
   {
     "query_id": "Q022",
@@ -296,7 +385,11 @@
     "expected_resolution": [
       "Check /actuator/health when available and exposed; inspect response, logs, path, port, exposure and security."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "/actuator/health",
+      "port"
+    ]
   },
   {
     "query_id": "Q023",
@@ -315,7 +408,12 @@
       "The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.",
       "The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts."
     ],
-    "expected_abstain": false
+    "expected_abstain": false,
+    "expected_topics": [
+      "try-with-resources",
+      "transaction",
+      "lock"
+    ]
   },
   {
     "query_id": "Q024",
@@ -330,7 +428,8 @@
     "expected_resolution": [
       "Check idle sessions, blocked queries, transaction duration and connection return behavior before confirming a cause."
     ],
-    "expected_abstain": true
+    "expected_abstain": true,
+    "expected_topics": []
   },
   {
     "query_id": "Q025",
@@ -339,6 +438,7 @@
     "relevant_chunk_ids": [],
     "expected_root_cause": null,
     "expected_resolution": [],
-    "expected_abstain": true
+    "expected_abstain": true,
+    "expected_topics": []
   }
 ]

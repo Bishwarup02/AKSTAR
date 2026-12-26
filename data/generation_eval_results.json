@@ -1,0 +1,1690 @@
+[
+  {
+    "query_id": "Q001",
+    "query": "Checkout times out after cancelled payments. Active JDBC connections never return to baseline and there are idle sessions but no blocked queries. What caused the historical incident and how was it fixed?",
+    "response": {
+      "problem_summary": "Checkout times out after cancelled payments. Active JDBC connections do not return to baseline, and there are idle sessions with no blocked queries.",
+      "possible_causes": [
+        {
+          "cause": "Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.",
+          "source_ids": [
+            "INC-001_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Put the connection in a try-with-resources block.",
+          "source_ids": [
+            "INC-001_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[DOC-001_0]\n                        Source Type: Documentation\n                        Content: HikariCP connection pool timeouts\nHikariCP manages a pool of JDBC connections. maximumPoolSize limits idle and in-use connections. When the pool is full, a caller waits up to connectionTimeout milliseconds for a connection before a SQLException; the default is 30000 ms. A timeout does not identify its cause. Investigate long-running or blocked queries, transaction duration and connections not closed. leakDetectionThreshold logs a possible leak when a connection stays out beyond the threshold; a long-held connection is not proof of a leak. Return connections promptly, such as with Java try-with-resources, and consider database capacity when sizing the pool.\n                        Topic: database\n                        Source URL: https://github.com/brettwooldridge/HikariCP#frequently-used\n                        \n\n[INC-002_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls during the nightly inventory update\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nDatabase sessions waited on row locks held by the inventory job. Active connections dropped as soon as the batch transaction committed.\n            Historical Root Cause: The inventory job held one transaction open across the full update. Blocked checkout requests kept their connections occupied.\n            Historical Resolution: The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts.\n            \n\n[INC-011_0]\n            Source Type: Synthetic Incident\n            Service:reporting-api\n            Content: SQL query timeout\nSQLServerException: The query has timed out.\nThe execution plan showed a full table scan on a large orders table. No blocking sessions were present.\n            Historical Root Cause: The reporting query filtered on an unindexed date column.\n            Historical Resolution: The team added an appropriate index after reviewing the execution plan and confirmed the query completed within its timeout.\n            \n\n[INC-009_0]\n            Source Type: Synthetic Incident\n            Service:payment-gateway\n            Content: REST API 503 Service Unavailable\nHTTP/1.1 503 Service Unavailable\nGateway logs reported no healthy upstream endpoints. Payment pods failed readiness checks while initializing.\n            Historical Root Cause: A rollout temporarily removed all ready payment instances before replacements became ready.\n            Historical Resolution: The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment.\n            ",
+        "allowed_ids": [
+          "INC-001_0",
+          "DOC-001_0",
+          "INC-002_0",
+          "INC-011_0",
+          "INC-009_0"
+        ],
+        "raw": {
+          "problem_summary": "Checkout times out after cancelled payments. Active JDBC connections do not return to baseline, and there are idle sessions with no blocked queries.",
+          "possible_causes": [
+            {
+              "cause": "Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.",
+              "source_ids": [
+                "INC-001_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Put the connection in a try-with-resources block.",
+              "source_ids": [
+                "INC-001_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 10.794667899999695
+  },
+  {
+    "query_id": "Q002",
+    "query": "Checkout requests stall during the nightly stock update. Sessions wait on row locks and connections become available when the batch commits. What was the cause and fix?",
+    "response": {
+      "problem_summary": "Checkout requests stall during the nightly stock update, causing sessions to wait on row locks held by the inventory job. Connections become available when the batch transaction commits.",
+      "possible_causes": [
+        {
+          "cause": "The inventory job held one transaction open across the full update, blocking checkout requests.",
+          "source_ids": [
+            "INC-002_0"
+          ]
+        },
+        {
+          "cause": "A cancellation handler returned early without closing its JDBC connection, causing active connections to remain high.",
+          "source_ids": [
+            "INC-001_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Split independent updates into smaller transactions.",
+          "source_ids": [
+            "INC-002_0"
+          ]
+        },
+        {
+          "action": "Put the connection in a try-with-resources block.",
+          "source_ids": [
+            "INC-001_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-002_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls during the nightly inventory update\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nDatabase sessions waited on row locks held by the inventory job. Active connections dropped as soon as the batch transaction committed.\n            Historical Root Cause: The inventory job held one transaction open across the full update. Blocked checkout requests kept their connections occupied.\n            Historical Resolution: The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts.\n            \n\n[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[DOC-001_0]\n                        Source Type: Documentation\n                        Content: HikariCP connection pool timeouts\nHikariCP manages a pool of JDBC connections. maximumPoolSize limits idle and in-use connections. When the pool is full, a caller waits up to connectionTimeout milliseconds for a connection before a SQLException; the default is 30000 ms. A timeout does not identify its cause. Investigate long-running or blocked queries, transaction duration and connections not closed. leakDetectionThreshold logs a possible leak when a connection stays out beyond the threshold; a long-held connection is not proof of a leak. Return connections promptly, such as with Java try-with-resources, and consider database capacity when sizing the pool.\n                        Topic: database\n                        Source URL: https://github.com/brettwooldridge/HikariCP#frequently-used\n                        \n\n[INC-011_0]\n            Source Type: Synthetic Incident\n            Service:reporting-api\n            Content: SQL query timeout\nSQLServerException: The query has timed out.\nThe execution plan showed a full table scan on a large orders table. No blocking sessions were present.\n            Historical Root Cause: The reporting query filtered on an unindexed date column.\n            Historical Resolution: The team added an appropriate index after reviewing the execution plan and confirmed the query completed within its timeout.\n            \n\n[INC-018_0]\n            Source Type: Synthetic Incident\n            Service:llm-gateway\n            Content: LLM API rate limiting\nHTTP 429 Too Many Requests\nProvider metrics showed the request rate exceeded the configured quota during a traffic burst. Responses included retry guidance.\n            Historical Root Cause: Concurrent requests were sent without a shared rate limiter.\n            Historical Resolution: The team added quota-aware throttling, bounded exponential backoff with jitter and verified recovery under burst traffic.\n            ",
+        "allowed_ids": [
+          "INC-002_0",
+          "INC-001_0",
+          "DOC-001_0",
+          "INC-011_0",
+          "INC-018_0"
+        ],
+        "raw": {
+          "problem_summary": "Checkout requests stall during the nightly stock update, causing sessions to wait on row locks held by the inventory job. Connections become available when the batch transaction commits.",
+          "possible_causes": [
+            {
+              "cause": "The inventory job held one transaction open across the full update, blocking checkout requests.",
+              "source_ids": [
+                "INC-002_0"
+              ]
+            },
+            {
+              "cause": "A cancellation handler returned early without closing its JDBC connection, causing active connections to remain high.",
+              "source_ids": [
+                "INC-001_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Split independent updates into smaller transactions.",
+              "source_ids": [
+                "INC-002_0"
+              ]
+            },
+            {
+              "action": "Put the connection in a try-with-resources block.",
+              "source_ids": [
+                "INC-001_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 5.729920499999935
+  },
+  {
+    "query_id": "Q003",
+    "query": "java.lang.OutOfMemoryError: Java heap space occurs after repeated catalog exports. Full GC does not reclaim the retained product lists. How was this resolved?",
+    "response": {
+      "problem_summary": "The symptom of java.lang.OutOfMemoryError: Java heap space occurs after repeated catalog exports, where the retained product lists do not get reclaimed even after full garbage collection.",
+      "possible_causes": [
+        {
+          "cause": "The export job accumulated all product records in memory before writing the output.",
+          "source_ids": [
+            "INC-003_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Stream records in batches and verify stable heap usage during repeated exports.",
+          "source_ids": [
+            "INC-003_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-003_0]\n            Source Type: Synthetic Incident\n            Service:catalog-api\n            Content: Java heap out of memory\njava.lang.OutOfMemoryError: Java heap space\nHeap usage rose after every catalog export and remained high after full garbage collection. A heap dump showed large retained product lists.\n            Historical Root Cause: The export job accumulated all product records in memory before writing the output.\n            Historical Resolution: The team streamed records in batches and verified stable heap usage during repeated exports.\n            \n\n[INC-004_0]\n            Source Type: Synthetic Incident\n            Service:model-training\n            Content: CUDA out of memory\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 512 MiB.\nGPU memory reached capacity during the first training batch after sequence length was increased.\n            Historical Root Cause: The larger input sequences increased activation memory beyond available GPU capacity.\n            Historical Resolution: The team reduced the micro-batch size and enabled gradient accumulation. Training completed without allocation failures.\n            \n\n[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[INC-015_0]\n            Source Type: Synthetic Incident\n            Service:logging-service\n            Content: Disk space exhaustion\nOSError: [Errno 28] No space left on device\nFilesystem usage reached 100 percent. Large application log files occupied most of the volume and had not rotated for weeks.\n            Historical Root Cause: Log rotation was disabled after a configuration change.\n            Historical Resolution: The team archived old logs according to retention policy, restored rotation and verified free disk space.\n            \n\n[DOC-001_0]\n                        Source Type: Documentation\n                        Content: HikariCP connection pool timeouts\nHikariCP manages a pool of JDBC connections. maximumPoolSize limits idle and in-use connections. When the pool is full, a caller waits up to connectionTimeout milliseconds for a connection before a SQLException; the default is 30000 ms. A timeout does not identify its cause. Investigate long-running or blocked queries, transaction duration and connections not closed. leakDetectionThreshold logs a possible leak when a connection stays out beyond the threshold; a long-held connection is not proof of a leak. Return connections promptly, such as with Java try-with-resources, and consider database capacity when sizing the pool.\n                        Topic: database\n                        Source URL: https://github.com/brettwooldridge/HikariCP#frequently-used\n                        ",
+        "allowed_ids": [
+          "INC-003_0",
+          "INC-004_0",
+          "INC-001_0",
+          "INC-015_0",
+          "DOC-001_0"
+        ],
+        "raw": {
+          "problem_summary": "The symptom of java.lang.OutOfMemoryError: Java heap space occurs after repeated catalog exports, where the retained product lists do not get reclaimed even after full garbage collection.",
+          "possible_causes": [
+            {
+              "cause": "The export job accumulated all product records in memory before writing the output.",
+              "source_ids": [
+                "INC-003_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Stream records in batches and verify stable heap usage during repeated exports.",
+              "source_ids": [
+                "INC-003_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.548201699999481
+  },
+  {
+    "query_id": "Q004",
+    "query": "Training fails on the first batch after increasing input sequence length. The accelerator runs out of memory. What caused this and what change allowed training to finish?",
+    "response": {
+      "problem_summary": "The training process fails due to CUDA out of memory error after increasing the input sequence length, indicating that the activation memory exceeds the GPU's capacity.",
+      "possible_causes": [
+        {
+          "cause": "The larger input sequences increased the activation memory beyond the available GPU capacity.",
+          "source_ids": [
+            "INC-004_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Reduce the micro-batch size and enable gradient accumulation.",
+          "source_ids": [
+            "INC-004_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [
+        "Could the issue be related to the concurrent requests and model reuse in the recommendation-api incident?"
+      ],
+      "review": {
+        "context": "[INC-004_0]\n            Source Type: Synthetic Incident\n            Service:model-training\n            Content: CUDA out of memory\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 512 MiB.\nGPU memory reached capacity during the first training batch after sequence length was increased.\n            Historical Root Cause: The larger input sequences increased activation memory beyond available GPU capacity.\n            Historical Resolution: The team reduced the micro-batch size and enabled gradient accumulation. Training completed without allocation failures.\n            \n\n[DOC-008_0]\n                        Source Type: Documentation\n                        Content: PyTorch CUDA memory management\nPyTorch uses a caching allocator for CUDA memory. torch.cuda.memory_allocated() reports memory occupied by tensors, while torch.cuda.memory_reserved() reports memory managed by the allocator. Unused cached memory can still appear as used in nvidia-smi. For an out-of-memory error, inspect peak memory, competing GPU processes and workload size, including batch size and input dimensions. torch.cuda.empty_cache() releases unused cached memory for other GPU applications, but does not free live tensors. Compare measurements before and after changes.\n                        Topic: machine_learning\n                        Source URL: https://docs.pytorch.org/docs/stable/notes/cuda.html#memory-management\n                        \n\n[INC-006_0]\n            Source Type: Synthetic Incident\n            Service:recommendation-api\n            Content: Kubernetes OOMKilled\nLast State: Terminated; Reason: OOMKilled; Exit Code: 137\nContainer memory reached its configured limit during concurrent recommendation requests. Kubernetes reported OOMKilled.\n            Historical Root Cause: Concurrent requests loaded separate copies of a large model, exceeding the container memory limit.\n            Historical Resolution: The team reused a single model instance per worker and validated memory limits under load.\n            \n\n[INC-003_0]\n            Source Type: Synthetic Incident\n            Service:catalog-api\n            Content: Java heap out of memory\njava.lang.OutOfMemoryError: Java heap space\nHeap usage rose after every catalog export and remained high after full garbage collection. A heap dump showed large retained product lists.\n            Historical Root Cause: The export job accumulated all product records in memory before writing the output.\n            Historical Resolution: The team streamed records in batches and verified stable heap usage during repeated exports.\n            \n\n[INC-015_0]\n            Source Type: Synthetic Incident\n            Service:logging-service\n            Content: Disk space exhaustion\nOSError: [Errno 28] No space left on device\nFilesystem usage reached 100 percent. Large application log files occupied most of the volume and had not rotated for weeks.\n            Historical Root Cause: Log rotation was disabled after a configuration change.\n            Historical Resolution: The team archived old logs according to retention policy, restored rotation and verified free disk space.\n            ",
+        "allowed_ids": [
+          "INC-004_0",
+          "DOC-008_0",
+          "INC-006_0",
+          "INC-003_0",
+          "INC-015_0"
+        ],
+        "raw": {
+          "problem_summary": "The training process fails due to CUDA out of memory error after increasing the input sequence length, indicating that the activation memory exceeds the GPU's capacity.",
+          "possible_causes": [
+            {
+              "cause": "The larger input sequences increased the activation memory beyond the available GPU capacity.",
+              "source_ids": [
+                "INC-004_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Reduce the micro-batch size and enable gradient accumulation.",
+              "source_ids": [
+                "INC-004_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": [
+            "Could the issue be related to the concurrent requests and model reuse in the recommendation-api incident?"
+          ]
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.719100199999957
+  },
+  {
+    "query_id": "Q005",
+    "query": "The notification container keeps restarting immediately with exit code 1 and a missing configuration file in previous logs. What should be corrected?",
+    "response": {
+      "problem_summary": "The notification container is restarting immediately with exit code 1 and a missing configuration file in previous logs. The previous logs indicate a configuration file not found error.",
+      "possible_causes": [
+        {
+          "cause": "A deployment referenced a configuration file that was not mounted into the container.",
+          "source_ids": [
+            "INC-005_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Correct the ConfigMap volume mount and verify that the pod becomes ready without restarting.",
+          "source_ids": [
+            "INC-005_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-005_0]\n            Source Type: Synthetic Incident\n            Service:notification-api\n            Content: Kubernetes CrashLoopBackOff\nBack-off restarting failed container notification-api\nPrevious container logs showed a configuration file not found error. The process exited with code 1 immediately after startup.\n            Historical Root Cause: A deployment referenced a configuration file that was not mounted into the container.\n            Historical Resolution: The team corrected the ConfigMap volume mount and verified that the pod became ready without restarting.\n            \n\n[DOC-002_0]\n                        Source Type: Documentation\n                        Content: Kubernetes pod crashes and debugging\nRepeated container startup failures can result in CrashLoopBackOff. Inspect kubectl describe pod <pod> for state, last termination reason, exit code and events. Use kubectl logs <pod> -c <container> for current logs and add --previous for the prior container instance. Compare startup errors with commands, environment variables and mounted files. kubectl exec can inspect running containers with suitable tools; kubectl debug can use an ephemeral container or create a debugging copy, subject to permissions.\n                        Topic: kubernetes\n                        Source URL: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/\n                        \n\n[INC-006_0]\n            Source Type: Synthetic Incident\n            Service:recommendation-api\n            Content: Kubernetes OOMKilled\nLast State: Terminated; Reason: OOMKilled; Exit Code: 137\nContainer memory reached its configured limit during concurrent recommendation requests. Kubernetes reported OOMKilled.\n            Historical Root Cause: Concurrent requests loaded separate copies of a large model, exceeding the container memory limit.\n            Historical Resolution: The team reused a single model instance per worker and validated memory limits under load.\n            \n\n[DOC-007_0]\n                        Source Type: Documentation\n                        Content: Docker daemon logs\nDocker daemon logs help diagnose daemon failures and configuration problems. Their location depends on the host and logging setup. On many Linux systems using systemd, journalctl -xu docker.service shows daemon logs. Docker Desktop on macOS and Windows with WSL2 stores VM service logs in init.log; Windows containers use the Windows Event Log. Correlate timestamps and components with the failure. Daemon logs are distinct from container application output, which docker logs can inspect when supported by the logging setup.\n                        Topic: docker\n                        Source URL: https://docs.docker.com/engine/daemon/logs/\n                        \n\n[INC-007_0]\n            Source Type: Synthetic Incident\n            Service:local-gateway\n            Content: Docker port conflict\nBind for 0.0.0.0:8080 failed: port is already allocated\nDocker listed another running container publishing host port 8080. The new container never started.\n            Historical Root Cause: Two containers attempted to bind the same host port.\n            Historical Resolution: The team changed the new container host port to 8081 and confirmed both services were reachable.\n            ",
+        "allowed_ids": [
+          "INC-005_0",
+          "DOC-002_0",
+          "INC-006_0",
+          "DOC-007_0",
+          "INC-007_0"
+        ],
+        "raw": {
+          "problem_summary": "The notification container is restarting immediately with exit code 1 and a missing configuration file in previous logs. The previous logs indicate a configuration file not found error.",
+          "possible_causes": [
+            {
+              "cause": "A deployment referenced a configuration file that was not mounted into the container.",
+              "source_ids": [
+                "INC-005_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Correct the ConfigMap volume mount and verify that the pod becomes ready without restarting.",
+              "source_ids": [
+                "INC-005_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.557951200000389
+  },
+  {
+    "query_id": "Q006",
+    "query": "Recommendation pods terminate with exit code 137 and OOMKilled during parallel requests. What was the underlying issue and fix?",
+    "response": {
+      "problem_summary": "The recommendation pods experienced OOMKilled due to concurrent requests loading separate copies of a large model, exceeding the container memory limit. This led to the pods being terminated.",
+      "possible_causes": [
+        {
+          "cause": "The recommendation pods were handling concurrent requests that loaded separate copies of a large model, causing the container memory to exceed the configured limit.",
+          "source_ids": [
+            "INC-006_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Validate memory limits under load and inspect pod status.",
+          "source_ids": [
+            "DOC-003_0"
+          ]
+        },
+        {
+          "action": "Reused a single model instance per worker and validated memory limits under load.",
+          "source_ids": [
+            "INC-006_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-006_0]\n            Source Type: Synthetic Incident\n            Service:recommendation-api\n            Content: Kubernetes OOMKilled\nLast State: Terminated; Reason: OOMKilled; Exit Code: 137\nContainer memory reached its configured limit during concurrent recommendation requests. Kubernetes reported OOMKilled.\n            Historical Root Cause: Concurrent requests loaded separate copies of a large model, exceeding the container memory limit.\n            Historical Resolution: The team reused a single model instance per worker and validated memory limits under load.\n            \n\n[DOC-003_0]\n                        Source Type: Documentation\n                        Content: Kubernetes container memory limits\nResource requests influence scheduling, while memory limits constrain container memory. Exceeding a limit can lead to a process being killed under memory pressure. OOMKilled in a container termination status indicates an out-of-memory kill; investigate workload and node context. Inspect pod status, configured limits and memory use during representative load. Investigate growth and concurrency before deciding whether changing a limit is appropriate.\n                        Topic: kubernetes\n                        Source URL: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/\n                        \n\n[DOC-002_0]\n                        Source Type: Documentation\n                        Content: Kubernetes pod crashes and debugging\nRepeated container startup failures can result in CrashLoopBackOff. Inspect kubectl describe pod <pod> for state, last termination reason, exit code and events. Use kubectl logs <pod> -c <container> for current logs and add --previous for the prior container instance. Compare startup errors with commands, environment variables and mounted files. kubectl exec can inspect running containers with suitable tools; kubectl debug can use an ephemeral container or create a debugging copy, subject to permissions.\n                        Topic: kubernetes\n                        Source URL: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/\n                        \n\n[INC-009_0]\n            Source Type: Synthetic Incident\n            Service:payment-gateway\n            Content: REST API 503 Service Unavailable\nHTTP/1.1 503 Service Unavailable\nGateway logs reported no healthy upstream endpoints. Payment pods failed readiness checks while initializing.\n            Historical Root Cause: A rollout temporarily removed all ready payment instances before replacements became ready.\n            Historical Resolution: The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment.\n            \n\n[INC-005_0]\n            Source Type: Synthetic Incident\n            Service:notification-api\n            Content: Kubernetes CrashLoopBackOff\nBack-off restarting failed container notification-api\nPrevious container logs showed a configuration file not found error. The process exited with code 1 immediately after startup.\n            Historical Root Cause: A deployment referenced a configuration file that was not mounted into the container.\n            Historical Resolution: The team corrected the ConfigMap volume mount and verified that the pod became ready without restarting.\n            ",
+        "allowed_ids": [
+          "INC-006_0",
+          "DOC-003_0",
+          "DOC-002_0",
+          "INC-009_0",
+          "INC-005_0"
+        ],
+        "raw": {
+          "problem_summary": "The recommendation pods experienced OOMKilled due to concurrent requests loading separate copies of a large model, exceeding the container memory limit. This led to the pods being terminated.",
+          "possible_causes": [
+            {
+              "cause": "The recommendation pods were handling concurrent requests that loaded separate copies of a large model, causing the container memory to exceed the configured limit.",
+              "source_ids": [
+                "INC-006_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Validate memory limits under load and inspect pod status.",
+              "source_ids": [
+                "DOC-003_0"
+              ]
+            },
+            {
+              "action": "Reused a single model instance per worker and validated memory limits under load.",
+              "source_ids": [
+                "INC-006_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 5.766496999998708
+  },
+  {
+    "query_id": "Q007",
+    "query": "Bind for 0.0.0.0:8080 failed: port is already allocated. Another container already publishes that host port. How was the conflict resolved?",
+    "response": {
+      "problem_summary": "Two containers attempted to bind the same host port (8080) and caused a conflict, leading to a failed bind for 0.0.0.0:8080. The conflict was resolved by changing the new container's host port to 8081, ensuring both services could be reachable.",
+      "possible_causes": [
+        {
+          "cause": "Two containers attempted to bind the same host port (8080).",
+          "source_ids": [
+            "INC-007_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Change the new container's host port to an available port (8081 in this case).",
+          "source_ids": [
+            "INC-007_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-007_0]\n            Source Type: Synthetic Incident\n            Service:local-gateway\n            Content: Docker port conflict\nBind for 0.0.0.0:8080 failed: port is already allocated\nDocker listed another running container publishing host port 8080. The new container never started.\n            Historical Root Cause: Two containers attempted to bind the same host port.\n            Historical Resolution: The team changed the new container host port to 8081 and confirmed both services were reachable.\n            \n\n[DOC-006_0]\n                        Source Type: Documentation\n                        Content: Docker port publishing and troubleshooting\nDocker port publishing maps a host port to a container port. For example, -p 8081:80 maps host port 8081 to container port 80. If startup fails because a host port is allocated, inspect running containers and other host processes using it, then choose an available host port or stop the conflicting service when appropriate. Published ports bind to all host addresses by default unless a host address is specified. Binding to 127.0.0.1 restricts access to the Docker host.\n                        Topic: docker\n                        Source URL: https://docs.docker.com/engine/network/port-publishing/\n                        \n\n[INC-012_0]\n            Source Type: Synthetic Incident\n            Service:session-api\n            Content: Redis connection failure\nredis.exceptions.ConnectionError: Error 111 connecting to redis:6379. Connection refused.\nDNS resolved the Redis hostname, but TCP connections were refused. Redis logs showed the server was listening on port 6380.\n            Historical Root Cause: The client configuration retained the old Redis port after a configuration change.\n            Historical Resolution: The team aligned the client port with the Redis service and verified session reads and writes.\n            \n\n[INC-005_0]\n            Source Type: Synthetic Incident\n            Service:notification-api\n            Content: Kubernetes CrashLoopBackOff\nBack-off restarting failed container notification-api\nPrevious container logs showed a configuration file not found error. The process exited with code 1 immediately after startup.\n            Historical Root Cause: A deployment referenced a configuration file that was not mounted into the container.\n            Historical Resolution: The team corrected the ConfigMap volume mount and verified that the pod became ready without restarting.\n            \n\n[INC-010_0]\n            Source Type: Synthetic Incident\n            Service:inventory-api\n            Content: DNS resolution failure\njava.net.UnknownHostException: inventory-db\nDNS lookups for inventory-db returned NXDOMAIN, while the fully qualified service name resolved successfully from the application pod.\n            Historical Root Cause: The database service was in a different Kubernetes namespace and the application used an unqualified hostname.\n            Historical Resolution: The team configured the fully qualified service DNS name and verified successful database connections.\n            ",
+        "allowed_ids": [
+          "INC-007_0",
+          "DOC-006_0",
+          "INC-012_0",
+          "INC-005_0",
+          "INC-010_0"
+        ],
+        "raw": {
+          "problem_summary": "Two containers attempted to bind the same host port (8080) and caused a conflict, leading to a failed bind for 0.0.0.0:8080. The conflict was resolved by changing the new container's host port to 8081, ensuring both services could be reachable.",
+          "possible_causes": [
+            {
+              "cause": "Two containers attempted to bind the same host port (8080).",
+              "source_ids": [
+                "INC-007_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Change the new container's host port to an available port (8081 in this case).",
+              "source_ids": [
+                "INC-007_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 5.6203457999999955
+  },
+  {
+    "query_id": "Q008",
+    "query": "Orders requests fail with 401 invalid_token using cached credentials but work with a fresh token. What caused the incident?",
+    "response": {
+      "problem_summary": "The incident involves orders requests failing with a 401 Unauthorized error when using cached credentials, but succeeding with a fresh token. The historical root cause suggests that the client reused an expired access token instead of refreshing it.",
+      "possible_causes": [
+        {
+          "cause": "Client reused an expired access token instead of refreshing it.",
+          "source_ids": [
+            "INC-008_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Refresh tokens before expiration and verify authenticated requests succeed.",
+          "source_ids": [
+            "INC-008_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-008_0]\n            Source Type: Synthetic Incident\n            Service:orders-api\n            Content: REST API 401 Unauthorized\nHTTP/1.1 401 Unauthorized; WWW-Authenticate: Bearer error=\"invalid_token\"\nRequests with a newly issued token succeeded while requests using the cached token failed. Token expiration preceded the request time.\n            Historical Root Cause: The client reused an expired access token instead of refreshing it.\n            Historical Resolution: The team refreshed tokens before expiration and verified authenticated requests succeeded.\n            \n\n[DOC-010_0]\n                        Source Type: Documentation\n                        Content: HTTP response status codes for incident diagnosis\nHTTP status codes classify request results. A 401 response means valid authentication credentials are missing and normally includes a WWW-Authenticate challenge. 403 means the server understood the request but refuses it; 404 indicates the resource was not found or its existence is not disclosed. 429 indicates rate limiting and may include Retry-After. 500 indicates a server error; 502 an invalid upstream response received by a gateway; 503 temporary inability to handle a request; and 504 an upstream response timeout at a gateway. Inspect headers and correlated logs before assigning a root cause.\n                        Topic: http\n                        Source URL: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status\n                        \n\n[INC-017_0]\n            Source Type: Synthetic Incident\n            Service:search-api\n            Content: Incorrect environment variable\nValueError: invalid literal for int() with base 10: 'thirty'\nStartup failed while parsing REQUEST_TIMEOUT_SECONDS. The deployment manifest contained the value thirty instead of a numeric string.\n            Historical Root Cause: An environment variable was supplied in an invalid format.\n            Historical Resolution: The team corrected the value to 30 and added configuration validation with clear startup errors.\n            \n\n[INC-014_0]\n            Source Type: Synthetic Incident\n            Service:public-api\n            Content: SSL certificate expiration\nSSLHandshakeException: PKIX path validation failed: validity check failed\nThe certificate presented by the endpoint had a notAfter date earlier than the current time. Multiple clients failed TLS validation.\n            Historical Root Cause: The automated certificate renewal job failed and the expired certificate remained deployed.\n            Historical Resolution: The team renewed and deployed the certificate, verified the certificate chain and configured expiry alerts.\n            \n\n[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            ",
+        "allowed_ids": [
+          "INC-008_0",
+          "DOC-010_0",
+          "INC-017_0",
+          "INC-014_0",
+          "INC-001_0"
+        ],
+        "raw": {
+          "problem_summary": "The incident involves orders requests failing with a 401 Unauthorized error when using cached credentials, but succeeding with a fresh token. The historical root cause suggests that the client reused an expired access token instead of refreshing it.",
+          "possible_causes": [
+            {
+              "cause": "Client reused an expired access token instead of refreshing it.",
+              "source_ids": [
+                "INC-008_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Refresh tokens before expiration and verify authenticated requests succeed.",
+              "source_ids": [
+                "INC-008_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.7586009000006015
+  },
+  {
+    "query_id": "Q009",
+    "query": "Payment gateway returns 503 during deployment and reports no healthy upstream endpoints while replacement pods initialize. What rollout change resolved this?",
+    "response": {
+      "problem_summary": "A rollout change resolved a 503 Service Unavailable error reported by the payment gateway during deployment. The error occurred when the gateway reported no healthy upstream endpoints while the replacement pods were initializing. The historical root cause suggests that a previous rollout temporarily removed all ready payment instances before replacements became ready, leading to the observed issue.",
+      "possible_causes": [
+        {
+          "cause": "A previous rollout temporarily removed all ready payment instances before replacements became ready.",
+          "source_ids": [
+            "INC-009_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Adjust rolling update settings to preserve ready replicas and verify availability during deployment.",
+          "source_ids": [
+            "INC-009_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-009_0]\n            Source Type: Synthetic Incident\n            Service:payment-gateway\n            Content: REST API 503 Service Unavailable\nHTTP/1.1 503 Service Unavailable\nGateway logs reported no healthy upstream endpoints. Payment pods failed readiness checks while initializing.\n            Historical Root Cause: A rollout temporarily removed all ready payment instances before replacements became ready.\n            Historical Resolution: The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment.\n            \n\n[DOC-010_0]\n                        Source Type: Documentation\n                        Content: HTTP response status codes for incident diagnosis\nHTTP status codes classify request results. A 401 response means valid authentication credentials are missing and normally includes a WWW-Authenticate challenge. 403 means the server understood the request but refuses it; 404 indicates the resource was not found or its existence is not disclosed. 429 indicates rate limiting and may include Retry-After. 500 indicates a server error; 502 an invalid upstream response received by a gateway; 503 temporary inability to handle a request; and 504 an upstream response timeout at a gateway. Inspect headers and correlated logs before assigning a root cause.\n                        Topic: http\n                        Source URL: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status\n                        \n\n[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[INC-010_0]\n            Source Type: Synthetic Incident\n            Service:inventory-api\n            Content: DNS resolution failure\njava.net.UnknownHostException: inventory-db\nDNS lookups for inventory-db returned NXDOMAIN, while the fully qualified service name resolved successfully from the application pod.\n            Historical Root Cause: The database service was in a different Kubernetes namespace and the application used an unqualified hostname.\n            Historical Resolution: The team configured the fully qualified service DNS name and verified successful database connections.\n            \n\n[INC-017_0]\n            Source Type: Synthetic Incident\n            Service:search-api\n            Content: Incorrect environment variable\nValueError: invalid literal for int() with base 10: 'thirty'\nStartup failed while parsing REQUEST_TIMEOUT_SECONDS. The deployment manifest contained the value thirty instead of a numeric string.\n            Historical Root Cause: An environment variable was supplied in an invalid format.\n            Historical Resolution: The team corrected the value to 30 and added configuration validation with clear startup errors.\n            ",
+        "allowed_ids": [
+          "INC-009_0",
+          "DOC-010_0",
+          "INC-001_0",
+          "INC-010_0",
+          "INC-017_0"
+        ],
+        "raw": {
+          "problem_summary": "A rollout change resolved a 503 Service Unavailable error reported by the payment gateway during deployment. The error occurred when the gateway reported no healthy upstream endpoints while the replacement pods were initializing. The historical root cause suggests that a previous rollout temporarily removed all ready payment instances before replacements became ready, leading to the observed issue.",
+          "possible_causes": [
+            {
+              "cause": "A previous rollout temporarily removed all ready payment instances before replacements became ready.",
+              "source_ids": [
+                "INC-009_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Adjust rolling update settings to preserve ready replicas and verify availability during deployment.",
+              "source_ids": [
+                "INC-009_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 5.343164399999296
+  },
+  {
+    "query_id": "Q010",
+    "query": "inventory-db cannot be resolved by its short name from the application pod, but the full service DNS name works. What is the likely cause and fix?",
+    "response": {
+      "problem_summary": "The application pod is unable to resolve the short hostname 'inventory-db' for the database service, while the fully qualified service DNS name works. This indicates a DNS resolution issue.",
+      "possible_causes": [
+        {
+          "cause": "The database service is in a different Kubernetes namespace and the application used an unqualified hostname.",
+          "source_ids": [
+            "INC-010_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Verify the database service is in the same namespace as the application pod.",
+          "source_ids": [
+            "INC-010_0"
+          ]
+        },
+        {
+          "action": "Ensure the application uses the fully qualified service DNS name.",
+          "source_ids": [
+            "INC-010_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-010_0]\n            Source Type: Synthetic Incident\n            Service:inventory-api\n            Content: DNS resolution failure\njava.net.UnknownHostException: inventory-db\nDNS lookups for inventory-db returned NXDOMAIN, while the fully qualified service name resolved successfully from the application pod.\n            Historical Root Cause: The database service was in a different Kubernetes namespace and the application used an unqualified hostname.\n            Historical Resolution: The team configured the fully qualified service DNS name and verified successful database connections.\n            \n\n[DOC-004_0]\n                        Source Type: Documentation\n                        Content: Kubernetes service DNS names\nKubernetes DNS provides Service names in the form service.namespace.svc.cluster-domain. The cluster domain is often cluster.local but is configurable. An unqualified name normally uses the querying pod namespace search path, so a service in another namespace may need a namespace-qualified name. For UnknownHostException or NXDOMAIN, inspect the service name and namespace, pod DNS search domains and cluster DNS. A successful fully qualified lookup with a failed short lookup suggests examining search-path configuration.\n                        Topic: kubernetes\n                        Source URL: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/\n                        \n\n[INC-012_0]\n            Source Type: Synthetic Incident\n            Service:session-api\n            Content: Redis connection failure\nredis.exceptions.ConnectionError: Error 111 connecting to redis:6379. Connection refused.\nDNS resolved the Redis hostname, but TCP connections were refused. Redis logs showed the server was listening on port 6380.\n            Historical Root Cause: The client configuration retained the old Redis port after a configuration change.\n            Historical Resolution: The team aligned the client port with the Redis service and verified session reads and writes.\n            \n\n[INC-002_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls during the nightly inventory update\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nDatabase sessions waited on row locks held by the inventory job. Active connections dropped as soon as the batch transaction committed.\n            Historical Root Cause: The inventory job held one transaction open across the full update. Blocked checkout requests kept their connections occupied.\n            Historical Resolution: The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts.\n            \n\n[DOC-002_0]\n                        Source Type: Documentation\n                        Content: Kubernetes pod crashes and debugging\nRepeated container startup failures can result in CrashLoopBackOff. Inspect kubectl describe pod <pod> for state, last termination reason, exit code and events. Use kubectl logs <pod> -c <container> for current logs and add --previous for the prior container instance. Compare startup errors with commands, environment variables and mounted files. kubectl exec can inspect running containers with suitable tools; kubectl debug can use an ephemeral container or create a debugging copy, subject to permissions.\n                        Topic: kubernetes\n                        Source URL: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/\n                        ",
+        "allowed_ids": [
+          "INC-010_0",
+          "DOC-004_0",
+          "INC-012_0",
+          "INC-002_0",
+          "DOC-002_0"
+        ],
+        "raw": {
+          "problem_summary": "The application pod is unable to resolve the short hostname 'inventory-db' for the database service, while the fully qualified service DNS name works. This indicates a DNS resolution issue.",
+          "possible_causes": [
+            {
+              "cause": "The database service is in a different Kubernetes namespace and the application used an unqualified hostname.",
+              "source_ids": [
+                "INC-010_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Verify the database service is in the same namespace as the application pod.",
+              "source_ids": [
+                "INC-010_0"
+              ]
+            },
+            {
+              "action": "Ensure the application uses the fully qualified service DNS name.",
+              "source_ids": [
+                "INC-010_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 5.427763800000321
+  },
+  {
+    "query_id": "Q011",
+    "query": "A reporting query times out. Its execution plan scans the entire orders table and there are no blocking sessions. What was the historical fix?",
+    "response": {
+      "problem_summary": "The historical fix for a reporting query that times out due to a full table scan on a large orders table involved adding an appropriate index to the date column of the orders table.",
+      "possible_causes": [
+        {
+          "cause": "The reporting query filtered on an unindexed date column.",
+          "source_ids": [
+            "INC-011_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Add an appropriate index to the date column of the orders table.",
+          "source_ids": [
+            "INC-011_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-011_0]\n            Source Type: Synthetic Incident\n            Service:reporting-api\n            Content: SQL query timeout\nSQLServerException: The query has timed out.\nThe execution plan showed a full table scan on a large orders table. No blocking sessions were present.\n            Historical Root Cause: The reporting query filtered on an unindexed date column.\n            Historical Resolution: The team added an appropriate index after reviewing the execution plan and confirmed the query completed within its timeout.\n            \n\n[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[DOC-001_0]\n                        Source Type: Documentation\n                        Content: HikariCP connection pool timeouts\nHikariCP manages a pool of JDBC connections. maximumPoolSize limits idle and in-use connections. When the pool is full, a caller waits up to connectionTimeout milliseconds for a connection before a SQLException; the default is 30000 ms. A timeout does not identify its cause. Investigate long-running or blocked queries, transaction duration and connections not closed. leakDetectionThreshold logs a possible leak when a connection stays out beyond the threshold; a long-held connection is not proof of a leak. Return connections promptly, such as with Java try-with-resources, and consider database capacity when sizing the pool.\n                        Topic: database\n                        Source URL: https://github.com/brettwooldridge/HikariCP#frequently-used\n                        \n\n[INC-002_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls during the nightly inventory update\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nDatabase sessions waited on row locks held by the inventory job. Active connections dropped as soon as the batch transaction committed.\n            Historical Root Cause: The inventory job held one transaction open across the full update. Blocked checkout requests kept their connections occupied.\n            Historical Resolution: The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts.\n            \n\n[INC-013_0]\n            Source Type: Synthetic Incident\n            Service:event-processor\n            Content: Kafka consumer lag\nConsumer group order-events lag exceeded 50000 records\nProducer throughput remained stable while consumer processing time increased after a synchronous external API call was introduced.\n            Historical Root Cause: The blocking external API call reduced consumer throughput below the incoming message rate.\n            Historical Resolution: The team introduced bounded concurrent processing while preserving required ordering and verified that lag returned to baseline.\n            ",
+        "allowed_ids": [
+          "INC-011_0",
+          "INC-001_0",
+          "DOC-001_0",
+          "INC-002_0",
+          "INC-013_0"
+        ],
+        "raw": {
+          "problem_summary": "The historical fix for a reporting query that times out due to a full table scan on a large orders table involved adding an appropriate index to the date column of the orders table.",
+          "possible_causes": [
+            {
+              "cause": "The reporting query filtered on an unindexed date column.",
+              "source_ids": [
+                "INC-011_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Add an appropriate index to the date column of the orders table.",
+              "source_ids": [
+                "INC-011_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 0.5,
+    "latency_seconds": 4.733455600000525
+  },
+  {
+    "query_id": "Q012",
+    "query": "Redis hostname resolves, but connections to 6379 are refused and server logs show a listener on 6380. How should the historical configuration be corrected?",
+    "response": {
+      "problem_summary": "The client configuration retained the old Redis port (6379) after a configuration change, while the Redis service was listening on port 6380.",
+      "possible_causes": [
+        {
+          "cause": "The client configuration retained the old Redis port (6379) after a configuration change.",
+          "source_ids": [
+            "INC-012_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Verify the client configuration to ensure it is set to the correct Redis port (6380).",
+          "source_ids": [
+            "INC-012_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-012_0]\n            Source Type: Synthetic Incident\n            Service:session-api\n            Content: Redis connection failure\nredis.exceptions.ConnectionError: Error 111 connecting to redis:6379. Connection refused.\nDNS resolved the Redis hostname, but TCP connections were refused. Redis logs showed the server was listening on port 6380.\n            Historical Root Cause: The client configuration retained the old Redis port after a configuration change.\n            Historical Resolution: The team aligned the client port with the Redis service and verified session reads and writes.\n            \n\n[DOC-010_0]\n                        Source Type: Documentation\n                        Content: HTTP response status codes for incident diagnosis\nHTTP status codes classify request results. A 401 response means valid authentication credentials are missing and normally includes a WWW-Authenticate challenge. 403 means the server understood the request but refuses it; 404 indicates the resource was not found or its existence is not disclosed. 429 indicates rate limiting and may include Retry-After. 500 indicates a server error; 502 an invalid upstream response received by a gateway; 503 temporary inability to handle a request; and 504 an upstream response timeout at a gateway. Inspect headers and correlated logs before assigning a root cause.\n                        Topic: http\n                        Source URL: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status\n                        \n\n[DOC-007_0]\n                        Source Type: Documentation\n                        Content: Docker daemon logs\nDocker daemon logs help diagnose daemon failures and configuration problems. Their location depends on the host and logging setup. On many Linux systems using systemd, journalctl -xu docker.service shows daemon logs. Docker Desktop on macOS and Windows with WSL2 stores VM service logs in init.log; Windows containers use the Windows Event Log. Correlate timestamps and components with the failure. Daemon logs are distinct from container application output, which docker logs can inspect when supported by the logging setup.\n                        Topic: docker\n                        Source URL: https://docs.docker.com/engine/daemon/logs/\n                        \n\n[INC-007_0]\n            Source Type: Synthetic Incident\n            Service:local-gateway\n            Content: Docker port conflict\nBind for 0.0.0.0:8080 failed: port is already allocated\nDocker listed another running container publishing host port 8080. The new container never started.\n            Historical Root Cause: Two containers attempted to bind the same host port.\n            Historical Resolution: The team changed the new container host port to 8081 and confirmed both services were reachable.\n            \n\n[INC-010_0]\n            Source Type: Synthetic Incident\n            Service:inventory-api\n            Content: DNS resolution failure\njava.net.UnknownHostException: inventory-db\nDNS lookups for inventory-db returned NXDOMAIN, while the fully qualified service name resolved successfully from the application pod.\n            Historical Root Cause: The database service was in a different Kubernetes namespace and the application used an unqualified hostname.\n            Historical Resolution: The team configured the fully qualified service DNS name and verified successful database connections.\n            ",
+        "allowed_ids": [
+          "INC-012_0",
+          "DOC-010_0",
+          "DOC-007_0",
+          "INC-007_0",
+          "INC-010_0"
+        ],
+        "raw": {
+          "problem_summary": "The client configuration retained the old Redis port (6379) after a configuration change, while the Redis service was listening on port 6380.",
+          "possible_causes": [
+            {
+              "cause": "The client configuration retained the old Redis port (6379) after a configuration change.",
+              "source_ids": [
+                "INC-012_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Verify the client configuration to ensure it is set to the correct Redis port (6380).",
+              "source_ids": [
+                "INC-012_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 5.026928299999781
+  },
+  {
+    "query_id": "Q013",
+    "query": "Incoming event volume is unchanged, but the backlog grows after a synchronous external API call was added to consumer processing. What caused it and how was it fixed?",
+    "response": {
+      "problem_summary": "The issue is related to a growing backlog in the consumer processing of a Kafka consumer group after adding a synchronous external API call. The historical root cause suggests that the external API call might have reduced consumer throughput, leading to lag.",
+      "possible_causes": [
+        {
+          "cause": "The synchronous external API call might have reduced consumer throughput below the incoming message rate, causing lag.",
+          "source_ids": [
+            "INC-013_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Introduce bounded concurrent processing while preserving required ordering and verify that lag returns to baseline.",
+          "source_ids": [
+            "INC-013_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-013_0]\n            Source Type: Synthetic Incident\n            Service:event-processor\n            Content: Kafka consumer lag\nConsumer group order-events lag exceeded 50000 records\nProducer throughput remained stable while consumer processing time increased after a synchronous external API call was introduced.\n            Historical Root Cause: The blocking external API call reduced consumer throughput below the incoming message rate.\n            Historical Resolution: The team introduced bounded concurrent processing while preserving required ordering and verified that lag returned to baseline.\n            \n\n[INC-018_0]\n            Source Type: Synthetic Incident\n            Service:llm-gateway\n            Content: LLM API rate limiting\nHTTP 429 Too Many Requests\nProvider metrics showed the request rate exceeded the configured quota during a traffic burst. Responses included retry guidance.\n            Historical Root Cause: Concurrent requests were sent without a shared rate limiter.\n            Historical Resolution: The team added quota-aware throttling, bounded exponential backoff with jitter and verified recovery under burst traffic.\n            \n\n[DOC-011_0]\n                        Source Type: Documentation\n                        Content: Kafka consumer group lag\nThe Kafka consumer group tool can describe group offsets and lag by topic partition. For example, bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group my-group reports committed offsets, log-end offsets, lag and assigned consumer details when available. Use the appropriate broker address and group. Growing lag means committed progress is falling behind the end of the log; inspect trends by partition, consumer health, processing time and errors. Lag alone does not establish the cause, and committed offsets may not exactly represent work in progress.\n                        Topic: messaging\n                        Source URL: https://kafka.apache.org/42/operations/basic-kafka-operations/\n                        \n\n[INC-009_0]\n            Source Type: Synthetic Incident\n            Service:payment-gateway\n            Content: REST API 503 Service Unavailable\nHTTP/1.1 503 Service Unavailable\nGateway logs reported no healthy upstream endpoints. Payment pods failed readiness checks while initializing.\n            Historical Root Cause: A rollout temporarily removed all ready payment instances before replacements became ready.\n            Historical Resolution: The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment.\n            \n\n[INC-015_0]\n            Source Type: Synthetic Incident\n            Service:logging-service\n            Content: Disk space exhaustion\nOSError: [Errno 28] No space left on device\nFilesystem usage reached 100 percent. Large application log files occupied most of the volume and had not rotated for weeks.\n            Historical Root Cause: Log rotation was disabled after a configuration change.\n            Historical Resolution: The team archived old logs according to retention policy, restored rotation and verified free disk space.\n            ",
+        "allowed_ids": [
+          "INC-013_0",
+          "INC-018_0",
+          "DOC-011_0",
+          "INC-009_0",
+          "INC-015_0"
+        ],
+        "raw": {
+          "problem_summary": "The issue is related to a growing backlog in the consumer processing of a Kafka consumer group after adding a synchronous external API call. The historical root cause suggests that the external API call might have reduced consumer throughput, leading to lag.",
+          "possible_causes": [
+            {
+              "cause": "The synchronous external API call might have reduced consumer throughput below the incoming message rate, causing lag.",
+              "source_ids": [
+                "INC-013_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Introduce bounded concurrent processing while preserving required ordering and verify that lag returns to baseline.",
+              "source_ids": [
+                "INC-013_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.907229799999186
+  },
+  {
+    "query_id": "Q014",
+    "query": "Multiple clients report TLS validity check failures and the endpoint certificate notAfter date is in the past. What happened and how was it resolved?",
+    "response": {
+      "problem_summary": "Multiple clients reported TLS validation failures due to an expired SSL certificate with a notAfter date in the past. The historical root cause suggests that the automated certificate renewal job failed, leaving the expired certificate deployed. The historical resolution involved renewing and deploying the certificate, verifying the certificate chain, and configuring expiry alerts.",
+      "possible_causes": [
+        {
+          "cause": "The automated certificate renewal job failed and the expired certificate remained deployed.",
+          "source_ids": [
+            "INC-014_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Renew and deploy the certificate.",
+          "source_ids": [
+            "INC-014_0"
+          ]
+        },
+        {
+          "action": "Verify the certificate chain.",
+          "source_ids": [
+            "INC-014_0"
+          ]
+        },
+        {
+          "action": "Configure expiry alerts.",
+          "source_ids": [
+            "INC-014_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-014_0]\n            Source Type: Synthetic Incident\n            Service:public-api\n            Content: SSL certificate expiration\nSSLHandshakeException: PKIX path validation failed: validity check failed\nThe certificate presented by the endpoint had a notAfter date earlier than the current time. Multiple clients failed TLS validation.\n            Historical Root Cause: The automated certificate renewal job failed and the expired certificate remained deployed.\n            Historical Resolution: The team renewed and deployed the certificate, verified the certificate chain and configured expiry alerts.\n            \n\n[INC-009_0]\n            Source Type: Synthetic Incident\n            Service:payment-gateway\n            Content: REST API 503 Service Unavailable\nHTTP/1.1 503 Service Unavailable\nGateway logs reported no healthy upstream endpoints. Payment pods failed readiness checks while initializing.\n            Historical Root Cause: A rollout temporarily removed all ready payment instances before replacements became ready.\n            Historical Resolution: The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment.\n            \n\n[DOC-005_0]\n                        Source Type: Documentation\n                        Content: Spring Boot Actuator health endpoints\nSpring Boot Actuator offers endpoints for monitoring and interacting with applications. The health endpoint supplies health information and is mapped by default to /actuator/health when available and exposed over HTTP. Endpoint access and exposure are configurable. For a failing health probe, inspect the response and application logs, and check the configured endpoint path, port, exposure and security. The health details visible to a caller depend on configuration.\n                        Topic: spring_boot\n                        Source URL: https://docs.spring.io/spring-boot/reference/actuator/endpoints.html\n                        \n\n[INC-012_0]\n            Source Type: Synthetic Incident\n            Service:session-api\n            Content: Redis connection failure\nredis.exceptions.ConnectionError: Error 111 connecting to redis:6379. Connection refused.\nDNS resolved the Redis hostname, but TCP connections were refused. Redis logs showed the server was listening on port 6380.\n            Historical Root Cause: The client configuration retained the old Redis port after a configuration change.\n            Historical Resolution: The team aligned the client port with the Redis service and verified session reads and writes.\n            \n\n[INC-008_0]\n            Source Type: Synthetic Incident\n            Service:orders-api\n            Content: REST API 401 Unauthorized\nHTTP/1.1 401 Unauthorized; WWW-Authenticate: Bearer error=\"invalid_token\"\nRequests with a newly issued token succeeded while requests using the cached token failed. Token expiration preceded the request time.\n            Historical Root Cause: The client reused an expired access token instead of refreshing it.\n            Historical Resolution: The team refreshed tokens before expiration and verified authenticated requests succeeded.\n            ",
+        "allowed_ids": [
+          "INC-014_0",
+          "INC-009_0",
+          "DOC-005_0",
+          "INC-012_0",
+          "INC-008_0"
+        ],
+        "raw": {
+          "problem_summary": "Multiple clients reported TLS validation failures due to an expired SSL certificate with a notAfter date in the past. The historical root cause suggests that the automated certificate renewal job failed, leaving the expired certificate deployed. The historical resolution involved renewing and deploying the certificate, verifying the certificate chain, and configuring expiry alerts.",
+          "possible_causes": [
+            {
+              "cause": "The automated certificate renewal job failed and the expired certificate remained deployed.",
+              "source_ids": [
+                "INC-014_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Renew and deploy the certificate.",
+              "source_ids": [
+                "INC-014_0"
+              ]
+            },
+            {
+              "action": "Verify the certificate chain.",
+              "source_ids": [
+                "INC-014_0"
+              ]
+            },
+            {
+              "action": "Configure expiry alerts.",
+              "source_ids": [
+                "INC-014_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 5.965542899999491
+  },
+  {
+    "query_id": "Q015",
+    "query": "OSError: [Errno 28] No space left on device. Application logs have grown for weeks without rotation. What was the cause and fix?",
+    "response": {
+      "problem_summary": "Disk space exhaustion due to unrotated large application log files occupying most of the volume, leading to the error [Errno 28] No space left on device.",
+      "possible_causes": [
+        {
+          "cause": "Log rotation was disabled after a configuration change.",
+          "source_ids": [
+            "INC-015_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Restore log rotation and verify free disk space.",
+          "source_ids": [
+            "INC-015_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-015_0]\n            Source Type: Synthetic Incident\n            Service:logging-service\n            Content: Disk space exhaustion\nOSError: [Errno 28] No space left on device\nFilesystem usage reached 100 percent. Large application log files occupied most of the volume and had not rotated for weeks.\n            Historical Root Cause: Log rotation was disabled after a configuration change.\n            Historical Resolution: The team archived old logs according to retention policy, restored rotation and verified free disk space.\n            \n\n[INC-016_0]\n            Source Type: Synthetic Incident\n            Service:billing-api\n            Content: Spring Boot startup failure\nAPPLICATION FAILED TO START: Failed to configure a DataSource: url attribute is not specified\nStartup logs showed no active production profile. The database URL existed only in the production configuration.\n            Historical Root Cause: The deployment omitted the Spring Boot active profile setting.\n            Historical Resolution: The team restored SPRING_PROFILES_ACTIVE=prod and verified successful application startup.\n            \n\n[INC-003_0]\n            Source Type: Synthetic Incident\n            Service:catalog-api\n            Content: Java heap out of memory\njava.lang.OutOfMemoryError: Java heap space\nHeap usage rose after every catalog export and remained high after full garbage collection. A heap dump showed large retained product lists.\n            Historical Root Cause: The export job accumulated all product records in memory before writing the output.\n            Historical Resolution: The team streamed records in batches and verified stable heap usage during repeated exports.\n            \n\n[DOC-007_0]\n                        Source Type: Documentation\n                        Content: Docker daemon logs\nDocker daemon logs help diagnose daemon failures and configuration problems. Their location depends on the host and logging setup. On many Linux systems using systemd, journalctl -xu docker.service shows daemon logs. Docker Desktop on macOS and Windows with WSL2 stores VM service logs in init.log; Windows containers use the Windows Event Log. Correlate timestamps and components with the failure. Daemon logs are distinct from container application output, which docker logs can inspect when supported by the logging setup.\n                        Topic: docker\n                        Source URL: https://docs.docker.com/engine/daemon/logs/\n                        \n\n[INC-012_0]\n            Source Type: Synthetic Incident\n            Service:session-api\n            Content: Redis connection failure\nredis.exceptions.ConnectionError: Error 111 connecting to redis:6379. Connection refused.\nDNS resolved the Redis hostname, but TCP connections were refused. Redis logs showed the server was listening on port 6380.\n            Historical Root Cause: The client configuration retained the old Redis port after a configuration change.\n            Historical Resolution: The team aligned the client port with the Redis service and verified session reads and writes.\n            ",
+        "allowed_ids": [
+          "INC-015_0",
+          "INC-016_0",
+          "INC-003_0",
+          "DOC-007_0",
+          "INC-012_0"
+        ],
+        "raw": {
+          "problem_summary": "Disk space exhaustion due to unrotated large application log files occupying most of the volume, leading to the error [Errno 28] No space left on device.",
+          "possible_causes": [
+            {
+              "cause": "Log rotation was disabled after a configuration change.",
+              "source_ids": [
+                "INC-015_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Restore log rotation and verify free disk space.",
+              "source_ids": [
+                "INC-015_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.378355000000738
+  },
+  {
+    "query_id": "Q016",
+    "query": "Spring Boot cannot configure a DataSource URL at startup. The URL exists in production configuration but no production profile is active. What setting was restored?",
+    "response": {
+      "problem_summary": "Spring Boot cannot configure a DataSource URL at startup due to the URL being specified only in the production configuration and no active production profile being detected.",
+      "possible_causes": [
+        {
+          "cause": "The deployment omitted the Spring Boot active profile setting.",
+          "source_ids": [
+            "INC-016_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Restore the SPRING_PROFILES_ACTIVE=prod setting.",
+          "source_ids": [
+            "INC-016_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-016_0]\n            Source Type: Synthetic Incident\n            Service:billing-api\n            Content: Spring Boot startup failure\nAPPLICATION FAILED TO START: Failed to configure a DataSource: url attribute is not specified\nStartup logs showed no active production profile. The database URL existed only in the production configuration.\n            Historical Root Cause: The deployment omitted the Spring Boot active profile setting.\n            Historical Resolution: The team restored SPRING_PROFILES_ACTIVE=prod and verified successful application startup.\n            \n\n[DOC-005_0]\n                        Source Type: Documentation\n                        Content: Spring Boot Actuator health endpoints\nSpring Boot Actuator offers endpoints for monitoring and interacting with applications. The health endpoint supplies health information and is mapped by default to /actuator/health when available and exposed over HTTP. Endpoint access and exposure are configurable. For a failing health probe, inspect the response and application logs, and check the configured endpoint path, port, exposure and security. The health details visible to a caller depend on configuration.\n                        Topic: spring_boot\n                        Source URL: https://docs.spring.io/spring-boot/reference/actuator/endpoints.html\n                        \n\n[INC-005_0]\n            Source Type: Synthetic Incident\n            Service:notification-api\n            Content: Kubernetes CrashLoopBackOff\nBack-off restarting failed container notification-api\nPrevious container logs showed a configuration file not found error. The process exited with code 1 immediately after startup.\n            Historical Root Cause: A deployment referenced a configuration file that was not mounted into the container.\n            Historical Resolution: The team corrected the ConfigMap volume mount and verified that the pod became ready without restarting.\n            \n\n[INC-017_0]\n            Source Type: Synthetic Incident\n            Service:search-api\n            Content: Incorrect environment variable\nValueError: invalid literal for int() with base 10: 'thirty'\nStartup failed while parsing REQUEST_TIMEOUT_SECONDS. The deployment manifest contained the value thirty instead of a numeric string.\n            Historical Root Cause: An environment variable was supplied in an invalid format.\n            Historical Resolution: The team corrected the value to 30 and added configuration validation with clear startup errors.\n            \n\n[DOC-006_0]\n                        Source Type: Documentation\n                        Content: Docker port publishing and troubleshooting\nDocker port publishing maps a host port to a container port. For example, -p 8081:80 maps host port 8081 to container port 80. If startup fails because a host port is allocated, inspect running containers and other host processes using it, then choose an available host port or stop the conflicting service when appropriate. Published ports bind to all host addresses by default unless a host address is specified. Binding to 127.0.0.1 restricts access to the Docker host.\n                        Topic: docker\n                        Source URL: https://docs.docker.com/engine/network/port-publishing/\n                        ",
+        "allowed_ids": [
+          "INC-016_0",
+          "DOC-005_0",
+          "INC-005_0",
+          "INC-017_0",
+          "DOC-006_0"
+        ],
+        "raw": {
+          "problem_summary": "Spring Boot cannot configure a DataSource URL at startup due to the URL being specified only in the production configuration and no active production profile being detected.",
+          "possible_causes": [
+            {
+              "cause": "The deployment omitted the Spring Boot active profile setting.",
+              "source_ids": [
+                "INC-016_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Restore the SPRING_PROFILES_ACTIVE=prod setting.",
+              "source_ids": [
+                "INC-016_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.313204599999153
+  },
+  {
+    "query_id": "Q017",
+    "query": "A Python service fails at startup converting REQUEST_TIMEOUT_SECONDS from the string thirty to an integer. How was it fixed?",
+    "response": {
+      "problem_summary": "The Python service failed to start due to an incorrect environment variable setting, specifically where the value 'thirty' was expected as an integer but was provided as a string.",
+      "possible_causes": [
+        {
+          "cause": "Incorrect environment variable format",
+          "source_ids": [
+            "INC-017_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Correct the environment variable value to 30",
+          "source_ids": [
+            "INC-017_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-017_0]\n            Source Type: Synthetic Incident\n            Service:search-api\n            Content: Incorrect environment variable\nValueError: invalid literal for int() with base 10: 'thirty'\nStartup failed while parsing REQUEST_TIMEOUT_SECONDS. The deployment manifest contained the value thirty instead of a numeric string.\n            Historical Root Cause: An environment variable was supplied in an invalid format.\n            Historical Resolution: The team corrected the value to 30 and added configuration validation with clear startup errors.\n            \n\n[INC-016_0]\n            Source Type: Synthetic Incident\n            Service:billing-api\n            Content: Spring Boot startup failure\nAPPLICATION FAILED TO START: Failed to configure a DataSource: url attribute is not specified\nStartup logs showed no active production profile. The database URL existed only in the production configuration.\n            Historical Root Cause: The deployment omitted the Spring Boot active profile setting.\n            Historical Resolution: The team restored SPRING_PROFILES_ACTIVE=prod and verified successful application startup.\n            \n\n[DOC-006_0]\n                        Source Type: Documentation\n                        Content: Docker port publishing and troubleshooting\nDocker port publishing maps a host port to a container port. For example, -p 8081:80 maps host port 8081 to container port 80. If startup fails because a host port is allocated, inspect running containers and other host processes using it, then choose an available host port or stop the conflicting service when appropriate. Published ports bind to all host addresses by default unless a host address is specified. Binding to 127.0.0.1 restricts access to the Docker host.\n                        Topic: docker\n                        Source URL: https://docs.docker.com/engine/network/port-publishing/\n                        \n\n[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[INC-010_0]\n            Source Type: Synthetic Incident\n            Service:inventory-api\n            Content: DNS resolution failure\njava.net.UnknownHostException: inventory-db\nDNS lookups for inventory-db returned NXDOMAIN, while the fully qualified service name resolved successfully from the application pod.\n            Historical Root Cause: The database service was in a different Kubernetes namespace and the application used an unqualified hostname.\n            Historical Resolution: The team configured the fully qualified service DNS name and verified successful database connections.\n            ",
+        "allowed_ids": [
+          "INC-017_0",
+          "INC-016_0",
+          "DOC-006_0",
+          "INC-001_0",
+          "INC-010_0"
+        ],
+        "raw": {
+          "problem_summary": "The Python service failed to start due to an incorrect environment variable setting, specifically where the value 'thirty' was expected as an integer but was provided as a string.",
+          "possible_causes": [
+            {
+              "cause": "Incorrect environment variable format",
+              "source_ids": [
+                "INC-017_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Correct the environment variable value to 30",
+              "source_ids": [
+                "INC-017_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 0.5,
+    "latency_seconds": 4.171796900000118
+  },
+  {
+    "query_id": "Q018",
+    "query": "The LLM gateway receives HTTP 429 during bursts and provider metrics show quota violations. What changes helped it recover?",
+    "response": {
+      "problem_summary": "The LLM gateway experienced HTTP 429 Too Many Requests during bursts, indicating that the request rate exceeded the configured quota. Provider metrics showed quota violations, suggesting that concurrent requests were sent without a shared rate limiter.",
+      "possible_causes": [
+        {
+          "cause": "Concurrent requests were sent without a shared rate limiter.",
+          "source_ids": [
+            "INC-018_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Add quota-aware throttling, bounded exponential backoff with jitter.",
+          "source_ids": [
+            "INC-018_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-018_0]\n            Source Type: Synthetic Incident\n            Service:llm-gateway\n            Content: LLM API rate limiting\nHTTP 429 Too Many Requests\nProvider metrics showed the request rate exceeded the configured quota during a traffic burst. Responses included retry guidance.\n            Historical Root Cause: Concurrent requests were sent without a shared rate limiter.\n            Historical Resolution: The team added quota-aware throttling, bounded exponential backoff with jitter and verified recovery under burst traffic.\n            \n\n[DOC-010_0]\n                        Source Type: Documentation\n                        Content: HTTP response status codes for incident diagnosis\nHTTP status codes classify request results. A 401 response means valid authentication credentials are missing and normally includes a WWW-Authenticate challenge. 403 means the server understood the request but refuses it; 404 indicates the resource was not found or its existence is not disclosed. 429 indicates rate limiting and may include Retry-After. 500 indicates a server error; 502 an invalid upstream response received by a gateway; 503 temporary inability to handle a request; and 504 an upstream response timeout at a gateway. Inspect headers and correlated logs before assigning a root cause.\n                        Topic: http\n                        Source URL: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status\n                        \n\n[INC-009_0]\n            Source Type: Synthetic Incident\n            Service:payment-gateway\n            Content: REST API 503 Service Unavailable\nHTTP/1.1 503 Service Unavailable\nGateway logs reported no healthy upstream endpoints. Payment pods failed readiness checks while initializing.\n            Historical Root Cause: A rollout temporarily removed all ready payment instances before replacements became ready.\n            Historical Resolution: The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment.\n            \n\n[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[INC-006_0]\n            Source Type: Synthetic Incident\n            Service:recommendation-api\n            Content: Kubernetes OOMKilled\nLast State: Terminated; Reason: OOMKilled; Exit Code: 137\nContainer memory reached its configured limit during concurrent recommendation requests. Kubernetes reported OOMKilled.\n            Historical Root Cause: Concurrent requests loaded separate copies of a large model, exceeding the container memory limit.\n            Historical Resolution: The team reused a single model instance per worker and validated memory limits under load.\n            ",
+        "allowed_ids": [
+          "INC-018_0",
+          "DOC-010_0",
+          "INC-009_0",
+          "INC-001_0",
+          "INC-006_0"
+        ],
+        "raw": {
+          "problem_summary": "The LLM gateway experienced HTTP 429 Too Many Requests during bursts, indicating that the request rate exceeded the configured quota. Provider metrics showed quota violations, suggesting that concurrent requests were sent without a shared rate limiter.",
+          "possible_causes": [
+            {
+              "cause": "Concurrent requests were sent without a shared rate limiter.",
+              "source_ids": [
+                "INC-018_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Add quota-aware throttling, bounded exponential backoff with jitter.",
+              "source_ids": [
+                "INC-018_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.897525100001076
+  },
+  {
+    "query_id": "Q019",
+    "query": "Chroma expects 384-dimensional vectors but a replacement embedding model outputs 768. How can the historical migration issue be resolved?",
+    "response": {
+      "problem_summary": "The Chroma embedding model outputs vectors with 768 dimensions, while the Chroma collection expects vectors with 384 dimensions, causing a mismatch.",
+      "possible_causes": [
+        {
+          "cause": "The embedding model was changed without rebuilding the vector collection.",
+          "source_ids": [
+            "INC-019_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Create a new collection and re-embed the documents with the new model.",
+          "source_ids": [
+            "INC-019_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-019_0]\n            Source Type: Synthetic Incident\n            Service:embedding-service\n            Content: Embedding dimension mismatch\nInvalidArgumentError: Collection expecting embedding with dimension of 384, got 768\nExisting ChromaDB records used 384-dimensional embeddings. A newly deployed embedding model produced vectors with 768 dimensions.\n            Historical Root Cause: The embedding model was changed without rebuilding the vector collection.\n            Historical Resolution: The team created a new collection, re-embedded the documents with the new model and used the same model for query embeddings.\n            \n\n[DOC-009_0]\n                        Source Type: Documentation\n                        Content: Chroma collections and document storage\nChroma stores records in collections. Records have IDs and can include documents, metadata and embeddings. When documents are supplied without embeddings, the collection embedding function can generate embeddings; embeddings can also be supplied explicitly. Supplied embeddings must match collection dimensions. For retrieval, use stable IDs and metadata identifying the source, such as a document ID and URL. Investigate ingestion failures by checking IDs, collection selection, embedding configuration and dimensionality; use consistent embeddings for records and queries.\n                        Topic: vector_database\n                        Source URL: https://docs.trychroma.com/docs/collections/add-data\n                        \n\n[INC-020_0]\n            Source Type: Synthetic Incident\n            Service:rag-retriever\n            Content: Vector database retrieval failure\nRetrieval returned zero matching documents\nThe collection contained indexed documents and unfiltered similarity search returned results. Filtered searches used source_type=incident, but stored metadata used source_type=synthetic_incident.\n            Historical Root Cause: The retrieval metadata filter did not match the values written during ingestion.\n            Historical Resolution: The team aligned the filter with the ingestion schema and added regression tests for filtered retrieval.\n            \n\n[INC-006_0]\n            Source Type: Synthetic Incident\n            Service:recommendation-api\n            Content: Kubernetes OOMKilled\nLast State: Terminated; Reason: OOMKilled; Exit Code: 137\nContainer memory reached its configured limit during concurrent recommendation requests. Kubernetes reported OOMKilled.\n            Historical Root Cause: Concurrent requests loaded separate copies of a large model, exceeding the container memory limit.\n            Historical Resolution: The team reused a single model instance per worker and validated memory limits under load.\n            \n\n[DOC-002_0]\n                        Source Type: Documentation\n                        Content: Kubernetes pod crashes and debugging\nRepeated container startup failures can result in CrashLoopBackOff. Inspect kubectl describe pod <pod> for state, last termination reason, exit code and events. Use kubectl logs <pod> -c <container> for current logs and add --previous for the prior container instance. Compare startup errors with commands, environment variables and mounted files. kubectl exec can inspect running containers with suitable tools; kubectl debug can use an ephemeral container or create a debugging copy, subject to permissions.\n                        Topic: kubernetes\n                        Source URL: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/\n                        ",
+        "allowed_ids": [
+          "INC-019_0",
+          "DOC-009_0",
+          "INC-020_0",
+          "INC-006_0",
+          "DOC-002_0"
+        ],
+        "raw": {
+          "problem_summary": "The Chroma embedding model outputs vectors with 768 dimensions, while the Chroma collection expects vectors with 384 dimensions, causing a mismatch.",
+          "possible_causes": [
+            {
+              "cause": "The embedding model was changed without rebuilding the vector collection.",
+              "source_ids": [
+                "INC-019_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Create a new collection and re-embed the documents with the new model.",
+              "source_ids": [
+                "INC-019_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.550187299999379
+  },
+  {
+    "query_id": "Q020",
+    "query": "Unfiltered vector searches work but filtering source_type=incident returns nothing, although ingestion stores synthetic_incident. What caused this and how was it fixed?",
+    "response": {
+      "problem_summary": "The retrieval of filtered documents using the `source_type=incident` filter did not return any results, despite the ingestion storing synthetic incidents. This issue is hypothesized to be related to a mismatch between the filter used for retrieval and the ingestion schema.",
+      "possible_causes": [
+        {
+          "cause": "The retrieval metadata filter did not match the values written during ingestion.",
+          "source_ids": [
+            "INC-020_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Align the retrieval filter with the ingestion schema and add regression tests for filtered retrieval.",
+          "source_ids": [
+            "INC-020_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [
+        "Could the issue be related to a change in the embedding model without updating the vector collection?",
+        "Are there any other ingestion or retrieval filters that might be causing similar issues?"
+      ],
+      "review": {
+        "context": "[INC-020_0]\n            Source Type: Synthetic Incident\n            Service:rag-retriever\n            Content: Vector database retrieval failure\nRetrieval returned zero matching documents\nThe collection contained indexed documents and unfiltered similarity search returned results. Filtered searches used source_type=incident, but stored metadata used source_type=synthetic_incident.\n            Historical Root Cause: The retrieval metadata filter did not match the values written during ingestion.\n            Historical Resolution: The team aligned the filter with the ingestion schema and added regression tests for filtered retrieval.\n            \n\n[DOC-009_0]\n                        Source Type: Documentation\n                        Content: Chroma collections and document storage\nChroma stores records in collections. Records have IDs and can include documents, metadata and embeddings. When documents are supplied without embeddings, the collection embedding function can generate embeddings; embeddings can also be supplied explicitly. Supplied embeddings must match collection dimensions. For retrieval, use stable IDs and metadata identifying the source, such as a document ID and URL. Investigate ingestion failures by checking IDs, collection selection, embedding configuration and dimensionality; use consistent embeddings for records and queries.\n                        Topic: vector_database\n                        Source URL: https://docs.trychroma.com/docs/collections/add-data\n                        \n\n[DOC-010_0]\n                        Source Type: Documentation\n                        Content: HTTP response status codes for incident diagnosis\nHTTP status codes classify request results. A 401 response means valid authentication credentials are missing and normally includes a WWW-Authenticate challenge. 403 means the server understood the request but refuses it; 404 indicates the resource was not found or its existence is not disclosed. 429 indicates rate limiting and may include Retry-After. 500 indicates a server error; 502 an invalid upstream response received by a gateway; 503 temporary inability to handle a request; and 504 an upstream response timeout at a gateway. Inspect headers and correlated logs before assigning a root cause.\n                        Topic: http\n                        Source URL: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status\n                        \n\n[INC-019_0]\n            Source Type: Synthetic Incident\n            Service:embedding-service\n            Content: Embedding dimension mismatch\nInvalidArgumentError: Collection expecting embedding with dimension of 384, got 768\nExisting ChromaDB records used 384-dimensional embeddings. A newly deployed embedding model produced vectors with 768 dimensions.\n            Historical Root Cause: The embedding model was changed without rebuilding the vector collection.\n            Historical Resolution: The team created a new collection, re-embedded the documents with the new model and used the same model for query embeddings.\n            \n\n[INC-006_0]\n            Source Type: Synthetic Incident\n            Service:recommendation-api\n            Content: Kubernetes OOMKilled\nLast State: Terminated; Reason: OOMKilled; Exit Code: 137\nContainer memory reached its configured limit during concurrent recommendation requests. Kubernetes reported OOMKilled.\n            Historical Root Cause: Concurrent requests loaded separate copies of a large model, exceeding the container memory limit.\n            Historical Resolution: The team reused a single model instance per worker and validated memory limits under load.\n            ",
+        "allowed_ids": [
+          "INC-020_0",
+          "DOC-009_0",
+          "DOC-010_0",
+          "INC-019_0",
+          "INC-006_0"
+        ],
+        "raw": {
+          "problem_summary": "The retrieval of filtered documents using the `source_type=incident` filter did not return any results, despite the ingestion storing synthetic incidents. This issue is hypothesized to be related to a mismatch between the filter used for retrieval and the ingestion schema.",
+          "possible_causes": [
+            {
+              "cause": "The retrieval metadata filter did not match the values written during ingestion.",
+              "source_ids": [
+                "INC-020_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Align the retrieval filter with the ingestion schema and add regression tests for filtered retrieval.",
+              "source_ids": [
+                "INC-020_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": [
+            "Could the issue be related to a change in the embedding model without updating the vector collection?",
+            "Are there any other ingestion or retrieval filters that might be causing similar issues?"
+          ]
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 5.972783300001538
+  },
+  {
+    "query_id": "Q021",
+    "query": "On a Linux host using systemd, how can I inspect Docker daemon logs rather than container application output?",
+    "response": {
+      "problem_summary": "The Docker daemon logs are distinct from container application output. To inspect Docker daemon logs rather than container application output, use the command `journalctl -xu docker.service` on a Linux host using systemd. This command will show the logs of the Docker daemon, which can be used to diagnose daemon failures and configuration problems.",
+      "possible_causes": [],
+      "troubleshooting_steps": [
+        {
+          "action": "Use the command `journalctl -xu docker.service` to inspect Docker daemon logs.",
+          "source_ids": [
+            "DOC-007_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[DOC-007_0]\n                        Source Type: Documentation\n                        Content: Docker daemon logs\nDocker daemon logs help diagnose daemon failures and configuration problems. Their location depends on the host and logging setup. On many Linux systems using systemd, journalctl -xu docker.service shows daemon logs. Docker Desktop on macOS and Windows with WSL2 stores VM service logs in init.log; Windows containers use the Windows Event Log. Correlate timestamps and components with the failure. Daemon logs are distinct from container application output, which docker logs can inspect when supported by the logging setup.\n                        Topic: docker\n                        Source URL: https://docs.docker.com/engine/daemon/logs/\n                        \n\n[DOC-006_0]\n                        Source Type: Documentation\n                        Content: Docker port publishing and troubleshooting\nDocker port publishing maps a host port to a container port. For example, -p 8081:80 maps host port 8081 to container port 80. If startup fails because a host port is allocated, inspect running containers and other host processes using it, then choose an available host port or stop the conflicting service when appropriate. Published ports bind to all host addresses by default unless a host address is specified. Binding to 127.0.0.1 restricts access to the Docker host.\n                        Topic: docker\n                        Source URL: https://docs.docker.com/engine/network/port-publishing/\n                        \n\n[DOC-002_0]\n                        Source Type: Documentation\n                        Content: Kubernetes pod crashes and debugging\nRepeated container startup failures can result in CrashLoopBackOff. Inspect kubectl describe pod <pod> for state, last termination reason, exit code and events. Use kubectl logs <pod> -c <container> for current logs and add --previous for the prior container instance. Compare startup errors with commands, environment variables and mounted files. kubectl exec can inspect running containers with suitable tools; kubectl debug can use an ephemeral container or create a debugging copy, subject to permissions.\n                        Topic: kubernetes\n                        Source URL: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/\n                        \n\n[INC-007_0]\n            Source Type: Synthetic Incident\n            Service:local-gateway\n            Content: Docker port conflict\nBind for 0.0.0.0:8080 failed: port is already allocated\nDocker listed another running container publishing host port 8080. The new container never started.\n            Historical Root Cause: Two containers attempted to bind the same host port.\n            Historical Resolution: The team changed the new container host port to 8081 and confirmed both services were reachable.\n            \n\n[DOC-003_0]\n                        Source Type: Documentation\n                        Content: Kubernetes container memory limits\nResource requests influence scheduling, while memory limits constrain container memory. Exceeding a limit can lead to a process being killed under memory pressure. OOMKilled in a container termination status indicates an out-of-memory kill; investigate workload and node context. Inspect pod status, configured limits and memory use during representative load. Investigate growth and concurrency before deciding whether changing a limit is appropriate.\n                        Topic: kubernetes\n                        Source URL: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/\n                        ",
+        "allowed_ids": [
+          "DOC-007_0",
+          "DOC-006_0",
+          "DOC-002_0",
+          "INC-007_0",
+          "DOC-003_0"
+        ],
+        "raw": {
+          "problem_summary": "The Docker daemon logs are distinct from container application output. To inspect Docker daemon logs rather than container application output, use the command `journalctl -xu docker.service` on a Linux host using systemd. This command will show the logs of the Docker daemon, which can be used to diagnose daemon failures and configuration problems.",
+          "possible_causes": [],
+          "troubleshooting_steps": [
+            {
+              "action": "Use the command `journalctl -xu docker.service` to inspect Docker daemon logs.",
+              "source_ids": [
+                "DOC-007_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 1.0,
+    "latency_seconds": 4.619189300001381
+  },
+  {
+    "query_id": "Q022",
+    "query": "What is the default Spring Boot Actuator health endpoint path, and what settings should be checked if a health probe fails?",
+    "response": {
+      "problem_summary": "The health endpoint of the application is not accessible or the health information is not returned as expected. This could be due to a misconfigured endpoint path, port, exposure, or security settings.",
+      "possible_causes": [
+        {
+          "cause": "The health endpoint path is not correctly configured or exposed. The default path is /actuator/health, but it may be overridden by configuration settings.",
+          "source_ids": [
+            "DOC-005_0"
+          ]
+        },
+        {
+          "cause": "The application is running in a specific profile (e.g., prod) that is not active, preventing the health endpoint from being accessible.",
+          "source_ids": [
+            "INC-016_0"
+          ]
+        },
+        {
+          "cause": "The application is using SSL/TLS for communication, and the SSL certificate has expired, causing TLS validation failures.",
+          "source_ids": [
+            "INC-014_0"
+          ]
+        },
+        {
+          "cause": "The application is undergoing a rolling update, and the health endpoint is not accessible due to the temporary removal of healthy instances.",
+          "source_ids": [
+            "INC-009_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Check the application configuration for the health endpoint path and ensure it is correctly set to /actuator/health.",
+          "source_ids": [
+            "DOC-005_0"
+          ]
+        },
+        {
+          "action": "Verify that the active Spring Boot profile is set to prod and that the application is running in the correct profile.",
+          "source_ids": [
+            "INC-016_0"
+          ]
+        },
+        {
+          "action": "Ensure that the SSL certificate is valid and has not expired. If necessary, renew the certificate and configure expiry alerts.",
+          "source_ids": [
+            "INC-014_0"
+          ]
+        },
+        {
+          "action": "Adjust the rolling update settings to preserve healthy replicas and verify availability during deployment.",
+          "source_ids": [
+            "INC-009_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[DOC-005_0]\n                        Source Type: Documentation\n                        Content: Spring Boot Actuator health endpoints\nSpring Boot Actuator offers endpoints for monitoring and interacting with applications. The health endpoint supplies health information and is mapped by default to /actuator/health when available and exposed over HTTP. Endpoint access and exposure are configurable. For a failing health probe, inspect the response and application logs, and check the configured endpoint path, port, exposure and security. The health details visible to a caller depend on configuration.\n                        Topic: spring_boot\n                        Source URL: https://docs.spring.io/spring-boot/reference/actuator/endpoints.html\n                        \n\n[INC-016_0]\n            Source Type: Synthetic Incident\n            Service:billing-api\n            Content: Spring Boot startup failure\nAPPLICATION FAILED TO START: Failed to configure a DataSource: url attribute is not specified\nStartup logs showed no active production profile. The database URL existed only in the production configuration.\n            Historical Root Cause: The deployment omitted the Spring Boot active profile setting.\n            Historical Resolution: The team restored SPRING_PROFILES_ACTIVE=prod and verified successful application startup.\n            \n\n[INC-014_0]\n            Source Type: Synthetic Incident\n            Service:public-api\n            Content: SSL certificate expiration\nSSLHandshakeException: PKIX path validation failed: validity check failed\nThe certificate presented by the endpoint had a notAfter date earlier than the current time. Multiple clients failed TLS validation.\n            Historical Root Cause: The automated certificate renewal job failed and the expired certificate remained deployed.\n            Historical Resolution: The team renewed and deployed the certificate, verified the certificate chain and configured expiry alerts.\n            \n\n[INC-009_0]\n            Source Type: Synthetic Incident\n            Service:payment-gateway\n            Content: REST API 503 Service Unavailable\nHTTP/1.1 503 Service Unavailable\nGateway logs reported no healthy upstream endpoints. Payment pods failed readiness checks while initializing.\n            Historical Root Cause: A rollout temporarily removed all ready payment instances before replacements became ready.\n            Historical Resolution: The team adjusted rolling update settings to preserve ready replicas and verified availability during deployment.\n            \n\n[DOC-006_0]\n                        Source Type: Documentation\n                        Content: Docker port publishing and troubleshooting\nDocker port publishing maps a host port to a container port. For example, -p 8081:80 maps host port 8081 to container port 80. If startup fails because a host port is allocated, inspect running containers and other host processes using it, then choose an available host port or stop the conflicting service when appropriate. Published ports bind to all host addresses by default unless a host address is specified. Binding to 127.0.0.1 restricts access to the Docker host.\n                        Topic: docker\n                        Source URL: https://docs.docker.com/engine/network/port-publishing/\n                        ",
+        "allowed_ids": [
+          "DOC-005_0",
+          "INC-016_0",
+          "INC-014_0",
+          "INC-009_0",
+          "DOC-006_0"
+        ],
+        "raw": {
+          "problem_summary": "The health endpoint of the application is not accessible or the health information is not returned as expected. This could be due to a misconfigured endpoint path, port, exposure, or security settings.",
+          "possible_causes": [
+            {
+              "cause": "The health endpoint path is not correctly configured or exposed. The default path is /actuator/health, but it may be overridden by configuration settings.",
+              "source_ids": [
+                "DOC-005_0"
+              ]
+            },
+            {
+              "cause": "The application is running in a specific profile (e.g., prod) that is not active, preventing the health endpoint from being accessible.",
+              "source_ids": [
+                "INC-016_0"
+              ]
+            },
+            {
+              "cause": "The application is using SSL/TLS for communication, and the SSL certificate has expired, causing TLS validation failures.",
+              "source_ids": [
+                "INC-014_0"
+              ]
+            },
+            {
+              "cause": "The application is undergoing a rolling update, and the health endpoint is not accessible due to the temporary removal of healthy instances.",
+              "source_ids": [
+                "INC-009_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Check the application configuration for the health endpoint path and ensure it is correctly set to /actuator/health.",
+              "source_ids": [
+                "DOC-005_0"
+              ]
+            },
+            {
+              "action": "Verify that the active Spring Boot profile is set to prod and that the application is running in the correct profile.",
+              "source_ids": [
+                "INC-016_0"
+              ]
+            },
+            {
+              "action": "Ensure that the SSL certificate is valid and has not expired. If necessary, renew the certificate and configure expiry alerts.",
+              "source_ids": [
+                "INC-014_0"
+              ]
+            },
+            {
+              "action": "Adjust the rolling update settings to preserve healthy replicas and verify availability during deployment.",
+              "source_ids": [
+                "INC-009_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 0.5,
+    "latency_seconds": 10.466813299999558
+  },
+  {
+    "query_id": "Q023",
+    "query": "Two checkout incidents show the same HikariCP 30000ms timeout. How can idle sessions after cancellations be distinguished from row locks during inventory updates? Explain both causes and fixes.",
+    "response": {
+      "problem_summary": "Two incidents with HikariCP timeout errors can be distinguished by their root causes. In [INC-001_0], the issue is related to idle sessions after cancelled payments, where the cancellation handler did not properly close its JDBC connection, leading to active connections remaining high. The fix involves ensuring connections are closed promptly, as demonstrated in the historical resolution. In [INC-002_0], the problem is caused by row locks held by the inventory job, which blocks checkout requests. The historical resolution suggests splitting the inventory update into smaller transactions to reduce lock waits and minimize timeouts. The root causes are idle sessions and row locks, with corresponding fixes of connection closure and transaction splitting.",
+      "possible_causes": [
+        {
+          "cause": "Idle Sessions After Cancellations",
+          "source_ids": [
+            "INC-001_0"
+          ]
+        },
+        {
+          "cause": "Row Locks During Inventory Updates",
+          "source_ids": [
+            "INC-002_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Ensure connections are closed promptly in the cancellation handler",
+          "source_ids": [
+            "INC-001_0"
+          ]
+        },
+        {
+          "action": "Split the inventory update into smaller transactions",
+          "source_ids": [
+            "INC-002_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[INC-002_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls during the nightly inventory update\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nDatabase sessions waited on row locks held by the inventory job. Active connections dropped as soon as the batch transaction committed.\n            Historical Root Cause: The inventory job held one transaction open across the full update. Blocked checkout requests kept their connections occupied.\n            Historical Resolution: The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts.\n            \n\n[DOC-001_0]\n                        Source Type: Documentation\n                        Content: HikariCP connection pool timeouts\nHikariCP manages a pool of JDBC connections. maximumPoolSize limits idle and in-use connections. When the pool is full, a caller waits up to connectionTimeout milliseconds for a connection before a SQLException; the default is 30000 ms. A timeout does not identify its cause. Investigate long-running or blocked queries, transaction duration and connections not closed. leakDetectionThreshold logs a possible leak when a connection stays out beyond the threshold; a long-held connection is not proof of a leak. Return connections promptly, such as with Java try-with-resources, and consider database capacity when sizing the pool.\n                        Topic: database\n                        Source URL: https://github.com/brettwooldridge/HikariCP#frequently-used\n                        \n\n[INC-011_0]\n            Source Type: Synthetic Incident\n            Service:reporting-api\n            Content: SQL query timeout\nSQLServerException: The query has timed out.\nThe execution plan showed a full table scan on a large orders table. No blocking sessions were present.\n            Historical Root Cause: The reporting query filtered on an unindexed date column.\n            Historical Resolution: The team added an appropriate index after reviewing the execution plan and confirmed the query completed within its timeout.\n            \n\n[INC-006_0]\n            Source Type: Synthetic Incident\n            Service:recommendation-api\n            Content: Kubernetes OOMKilled\nLast State: Terminated; Reason: OOMKilled; Exit Code: 137\nContainer memory reached its configured limit during concurrent recommendation requests. Kubernetes reported OOMKilled.\n            Historical Root Cause: Concurrent requests loaded separate copies of a large model, exceeding the container memory limit.\n            Historical Resolution: The team reused a single model instance per worker and validated memory limits under load.\n            ",
+        "allowed_ids": [
+          "INC-001_0",
+          "INC-002_0",
+          "DOC-001_0",
+          "INC-011_0",
+          "INC-006_0"
+        ],
+        "raw": {
+          "problem_summary": "Two incidents with HikariCP timeout errors can be distinguished by their root causes. In [INC-001_0], the issue is related to idle sessions after cancelled payments, where the cancellation handler did not properly close its JDBC connection, leading to active connections remaining high. The fix involves ensuring connections are closed promptly, as demonstrated in the historical resolution. In [INC-002_0], the problem is caused by row locks held by the inventory job, which blocks checkout requests. The historical resolution suggests splitting the inventory update into smaller transactions to reduce lock waits and minimize timeouts. The root causes are idle sessions and row locks, with corresponding fixes of connection closure and transaction splitting.",
+          "possible_causes": [
+            {
+              "cause": "Idle Sessions After Cancellations",
+              "source_ids": [
+                "INC-001_0"
+              ]
+            },
+            {
+              "cause": "Row Locks During Inventory Updates",
+              "source_ids": [
+                "INC-002_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Ensure connections are closed promptly in the cancellation handler",
+              "source_ids": [
+                "INC-001_0"
+              ]
+            },
+            {
+              "action": "Split the inventory update into smaller transactions",
+              "source_ids": [
+                "INC-002_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": false,
+    "abstention_correct": 1,
+    "topic_coverage": 0.6666666666666666,
+    "latency_seconds": 7.72975199999928
+  },
+  {
+    "query_id": "Q024",
+    "query": "HikariPool-1 - Connection is not available, request timed out after 30000ms. With no other evidence, can you confirm the exact root cause?",
+    "response": {
+      "problem_summary": "HikariPool-1 - Connection is not available, request timed out after 30000ms. Active connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.",
+      "possible_causes": [
+        {
+          "cause": "The cancellation handler returned early without closing its JDBC connection.",
+          "source_ids": [
+            "INC-001_0"
+          ]
+        },
+        {
+          "cause": "The inventory job held one transaction open across the full update, blocking checkout requests.",
+          "source_ids": [
+            "INC-002_0"
+          ]
+        },
+        {
+          "cause": "The SQL query filtered on an unindexed date column, causing a full table scan.",
+          "source_ids": [
+            "INC-011_0"
+          ]
+        }
+      ],
+      "troubleshooting_steps": [
+        {
+          "action": "Put the connection in a try-with-resources block.",
+          "source_ids": [
+            "INC-001_0"
+          ]
+        },
+        {
+          "action": "Split independent updates into smaller transactions.",
+          "source_ids": [
+            "INC-002_0"
+          ]
+        },
+        {
+          "action": "Add an appropriate index to the SQL query.",
+          "source_ids": [
+            "INC-011_0"
+          ]
+        }
+      ],
+      "insufficient_evidence": false,
+      "clarification_questions": [],
+      "review": {
+        "context": "[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[INC-002_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls during the nightly inventory update\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nDatabase sessions waited on row locks held by the inventory job. Active connections dropped as soon as the batch transaction committed.\n            Historical Root Cause: The inventory job held one transaction open across the full update. Blocked checkout requests kept their connections occupied.\n            Historical Resolution: The team split independent updates into smaller transactions. A repeat run showed shorter lock waits and no checkout timeouts.\n            \n\n[DOC-001_0]\n                        Source Type: Documentation\n                        Content: HikariCP connection pool timeouts\nHikariCP manages a pool of JDBC connections. maximumPoolSize limits idle and in-use connections. When the pool is full, a caller waits up to connectionTimeout milliseconds for a connection before a SQLException; the default is 30000 ms. A timeout does not identify its cause. Investigate long-running or blocked queries, transaction duration and connections not closed. leakDetectionThreshold logs a possible leak when a connection stays out beyond the threshold; a long-held connection is not proof of a leak. Return connections promptly, such as with Java try-with-resources, and consider database capacity when sizing the pool.\n                        Topic: database\n                        Source URL: https://github.com/brettwooldridge/HikariCP#frequently-used\n                        \n\n[DOC-010_0]\n                        Source Type: Documentation\n                        Content: HTTP response status codes for incident diagnosis\nHTTP status codes classify request results. A 401 response means valid authentication credentials are missing and normally includes a WWW-Authenticate challenge. 403 means the server understood the request but refuses it; 404 indicates the resource was not found or its existence is not disclosed. 429 indicates rate limiting and may include Retry-After. 500 indicates a server error; 502 an invalid upstream response received by a gateway; 503 temporary inability to handle a request; and 504 an upstream response timeout at a gateway. Inspect headers and correlated logs before assigning a root cause.\n                        Topic: http\n                        Source URL: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status\n                        \n\n[INC-011_0]\n            Source Type: Synthetic Incident\n            Service:reporting-api\n            Content: SQL query timeout\nSQLServerException: The query has timed out.\nThe execution plan showed a full table scan on a large orders table. No blocking sessions were present.\n            Historical Root Cause: The reporting query filtered on an unindexed date column.\n            Historical Resolution: The team added an appropriate index after reviewing the execution plan and confirmed the query completed within its timeout.\n            ",
+        "allowed_ids": [
+          "INC-001_0",
+          "INC-002_0",
+          "DOC-001_0",
+          "DOC-010_0",
+          "INC-011_0"
+        ],
+        "raw": {
+          "problem_summary": "HikariPool-1 - Connection is not available, request timed out after 30000ms. Active connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.",
+          "possible_causes": [
+            {
+              "cause": "The cancellation handler returned early without closing its JDBC connection.",
+              "source_ids": [
+                "INC-001_0"
+              ]
+            },
+            {
+              "cause": "The inventory job held one transaction open across the full update, blocking checkout requests.",
+              "source_ids": [
+                "INC-002_0"
+              ]
+            },
+            {
+              "cause": "The SQL query filtered on an unindexed date column, causing a full table scan.",
+              "source_ids": [
+                "INC-011_0"
+              ]
+            }
+          ],
+          "troubleshooting_steps": [
+            {
+              "action": "Put the connection in a try-with-resources block.",
+              "source_ids": [
+                "INC-001_0"
+              ]
+            },
+            {
+              "action": "Split independent updates into smaller transactions.",
+              "source_ids": [
+                "INC-002_0"
+              ]
+            },
+            {
+              "action": "Add an appropriate index to the SQL query.",
+              "source_ids": [
+                "INC-011_0"
+              ]
+            }
+          ],
+          "insufficient_evidence": false,
+          "clarification_questions": []
+        }
+      }
+    },
+    "expected_abstain": true,
+    "abstention_correct": 0,
+    "topic_coverage": null,
+    "latency_seconds": 7.4226151999992
+  },
+  {
+    "query_id": "Q025",
+    "query": "Our SMTP relay rejects outgoing email with 550 5.7.1 relay denied. What exact configuration change fixed this in our incident history?",
+    "response": {
+      "problem_summary": "Insufficient cited evidence for a reliable answer.",
+      "possible_causes": [],
+      "troubleshooting_steps": [],
+      "insufficient_evidence": true,
+      "clarification_questions": [
+        "Could you provide more details about the SMTP configuration or the environment where the SMTP relay is set up?"
+      ],
+      "review": {
+        "context": "[INC-005_0]\n            Source Type: Synthetic Incident\n            Service:notification-api\n            Content: Kubernetes CrashLoopBackOff\nBack-off restarting failed container notification-api\nPrevious container logs showed a configuration file not found error. The process exited with code 1 immediately after startup.\n            Historical Root Cause: A deployment referenced a configuration file that was not mounted into the container.\n            Historical Resolution: The team corrected the ConfigMap volume mount and verified that the pod became ready without restarting.\n            \n\n[DOC-010_0]\n                        Source Type: Documentation\n                        Content: HTTP response status codes for incident diagnosis\nHTTP status codes classify request results. A 401 response means valid authentication credentials are missing and normally includes a WWW-Authenticate challenge. 403 means the server understood the request but refuses it; 404 indicates the resource was not found or its existence is not disclosed. 429 indicates rate limiting and may include Retry-After. 500 indicates a server error; 502 an invalid upstream response received by a gateway; 503 temporary inability to handle a request; and 504 an upstream response timeout at a gateway. Inspect headers and correlated logs before assigning a root cause.\n                        Topic: http\n                        Source URL: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status\n                        \n\n[INC-018_0]\n            Source Type: Synthetic Incident\n            Service:llm-gateway\n            Content: LLM API rate limiting\nHTTP 429 Too Many Requests\nProvider metrics showed the request rate exceeded the configured quota during a traffic burst. Responses included retry guidance.\n            Historical Root Cause: Concurrent requests were sent without a shared rate limiter.\n            Historical Resolution: The team added quota-aware throttling, bounded exponential backoff with jitter and verified recovery under burst traffic.\n            \n\n[INC-001_0]\n            Source Type: Synthetic Incident\n            Service:checkout-api\n            Content: Checkout stalls after repeated payment cancellations\nHikariPool-1 - Connection is not available, request timed out after 30000ms.\nActive connections climbed after each cancelled payment and stayed high even after requests stopped. The database showed idle sessions with no blocked queries.\n            Historical Root Cause: A cancellation handler returned early without closing its JDBC connection.\n            Historical Resolution: The team put the connection in a try-with-resources block. After replaying cancelled payments, active connections returned to baseline.\n            \n\n[INC-016_0]\n            Source Type: Synthetic Incident\n            Service:billing-api\n            Content: Spring Boot startup failure\nAPPLICATION FAILED TO START: Failed to configure a DataSource: url attribute is not specified\nStartup logs showed no active production profile. The database URL existed only in the production configuration.\n            Historical Root Cause: The deployment omitted the Spring Boot active profile setting.\n            Historical Resolution: The team restored SPRING_PROFILES_ACTIVE=prod and verified successful application startup.\n            ",
+        "allowed_ids": [
+          "INC-005_0",
+          "DOC-010_0",
+          "INC-018_0",
+          "INC-001_0",
+          "INC-016_0"
+        ],
+        "raw": {
+          "problem_summary": "The SMTP relay is rejecting emails with a 550 5.7.1 error, indicating that the relay is denied. This issue is not related to the provided incident history, which does not contain any SMTP or email-related errors or configurations.",
+          "possible_causes": [],
+          "troubleshooting_steps": [],
+          "insufficient_evidence": true,
+          "clarification_questions": [
+            "Could you provide more details about the SMTP configuration or the environment where the SMTP relay is set up?"
+          ]
+        }
+      }
+    },
+    "expected_abstain": true,
+    "abstention_correct": 1,
+    "topic_coverage": null,
+    "latency_seconds": 3.746820200000002
+  }
+]
