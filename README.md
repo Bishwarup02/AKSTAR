@@ -1,6 +1,6 @@
 ﻿# AKSTAR
 
-<p align="center"><img src="data/logo/akstar-loading.svg" width="250" alt="AKSTAR logo"></p>
+<p align="center"><img src="data/logo/akstar-logo.png" width="250" alt="AKSTAR logo"></p>
 
 **AI-powered Knowledge System for Troubleshooting, Analysis and Resolution**
 
