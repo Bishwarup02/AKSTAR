@@ -49,7 +49,7 @@ def analyze_image(
 
     
 
-    # Define allowed image types
+    #MIME
     allowed=["image/png","image/jpeg","image/jpg"]
 
     if file.content_type not in allowed:

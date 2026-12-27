@@ -1,6 +1,6 @@
 ﻿# AKSTAR
 
-<p align="center"><img src="akstar-logo.png" width="250" alt="AKSTAR logo"></p>
+<p align="center"><img src="data/logo/akstar-logo.png" width="250" alt="AKSTAR logo"></p>
 
 **AI-powered Knowledge System for Troubleshooting, Analysis and Resolution**
 
@@ -24,7 +24,7 @@ pip install fastapi uvicorn python-multipart pydantic ollama pillow pytesseract 
 For the Streamlit page, evaluation scripts, and tests, also install:
 
 ```bash
-pip install streamlit mlflow pytest
+pip install streamlit requests mlflow pytest
 ```
 
 Pull the model and make sure Ollama is running:
@@ -42,7 +42,7 @@ python prepare_data.py
 python build_index.py
 ```
 
-Re-run both commands after changing the source documents or incidents. The index is stored in `data/chroma_db/`.
+Re-run both commands after changing the source documents or incidents. The index is stored in `data/chroma_db/`. Indexing upserts chunks; if source records or chunk IDs were removed, remove the old index before rebuilding to avoid retaining stale chunks.
 
 ## Run the API
 
@@ -66,11 +66,13 @@ Responses include a problem summary, possible causes and troubleshooting steps w
 
 ## Streamlit page
 
+Start the API first, then run the interface in a separate terminal:
+
 ```bash
 streamlit run app.py
 ```
 
-The page currently displays an introduction only; the analysis interface is still in development. Use the API to submit queries and images.
+Enter an incident description, upload a PNG or JPEG screenshot up to 5 MB, or provide both. The interface displays the analysis, source IDs, and any clarification questions. It connects to `http://127.0.0.1:8000` by default; set the `API_URL` environment variable before launching Streamlit to use another API address.
 
 ## Evaluation and tests
 

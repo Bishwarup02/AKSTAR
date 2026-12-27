@@ -1,4 +1,3 @@
-import re
 from ollama import chat
 from akstar.schemas import IncidentResponse
 from akstar.prompts import SYSTEM_PROMPT, build_user_prompt
@@ -44,17 +43,9 @@ def answer_query(query: str, *, debug=False) -> dict:
 
     context = build_context(ranked, incident_lookup)
 
-    allowed_ids = []
-
-    for chunk in ranked:
-
-        chunk_id = chunk["chunk_id"]
-
-        if re.search(
-            r"\b" + re.escape(chunk_id) + r"\b", context
-        ) and chunk_id not in allowed_ids:
-
-            allowed_ids.append(chunk_id)
+    allowed_ids = [
+        chunk["chunk_id"] for chunk in ranked
+    ]
 
     if allowed_ids:
 
@@ -85,11 +76,16 @@ def answer_query(query: str, *, debug=False) -> dict:
     return result
 
 
-def answer_image_query(image_file:BinaryIO,
-                       query:str="Please diagnose this image")->dict:
+def answer_image_query(
+    image_file: BinaryIO,
+    query: str = "Please diagnose this image"
+) -> dict:
 
     image_extracted_text = extract_text_from_image(image_file)
 
-    text_image_query=f"User Query:{query}\n\n Extracted Image Text:{image_extracted_text}"
+    text_image_query = (
+        f"User Query: {query}\n\n"
+        f"Extracted Image Text: {image_extracted_text}"
+    )
 
     return answer_query(text_image_query)

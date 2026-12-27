@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 896" role="img" aria-label="Arcstar loading">
+<defs><path id="spark" d="M0 -143 Q32 -35 143 0 Q32 35 0 143 Q-32 35 -143 0 Q-32 -35 0 -143Z"/></defs>
+<path fill="#A2A5AD" d="M492 88 L590 279 L341 792 H168Z"/>
+<path fill="#B51F40" d="M612 330 L855 792 H682 L527 459Z"/>
+<g transform="translate(513 623)"><g fill="#B51F40"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2s" repeatCount="indefinite"/>
+<use xlink:href="#spark" transform="rotate(-18) translate(0 -168) scale(.13)" opacity=".9"/><use xlink:href="#spark" transform="rotate(-33) translate(0 -178) scale(.095)" opacity=".6"/><use xlink:href="#spark" transform="rotate(-47) translate(0 -184) scale(.065)" opacity=".35"/><use xlink:href="#spark" transform="rotate(-59) translate(0 -188) scale(.035)" opacity=".15"/>
+<use xlink:href="#spark" transform="rotate(162) translate(0 -168) scale(.13)" opacity=".9"/><use xlink:href="#spark" transform="rotate(147) translate(0 -178) scale(.095)" opacity=".6"/><use xlink:href="#spark" transform="rotate(133) translate(0 -184) scale(.065)" opacity=".35"/><use xlink:href="#spark" transform="rotate(121) translate(0 -188) scale(.035)" opacity=".15"/><use xlink:href="#spark"/>
+</g></g></svg>
