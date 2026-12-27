@@ -1,45 +1,101 @@
-# AKSTAR
-<p align="center">
-  <img src="akstar-logo.png" width="250">
-</p>
+﻿# AKSTAR
 
-<h1 align="center">AKSTAR</h1>
+<p align="center"><img src="akstar-logo.png" width="250" alt="AKSTAR logo"></p>
+
 **AI-powered Knowledge System for Troubleshooting, Analysis and Resolution**
 
-AKSTAR is a production support assistant in development. The first problem I’m tackling is finding useful evidence for an engineer investigating an application error.
+AKSTAR is a production support assistant in development. It searches technical documentation and example incidents for evidence, then uses a local language model to suggest possible causes and troubleshooting steps. It also accepts screenshots containing error messages and extracts their text with OCR.
 
-For example, a search for `HikariPool connection request timed out` has a distinctive keyword. A question like “Why is my GPU running out of memory?” might describe the same issue as a document about CUDA memory exhaustion. AKSTAR combines both ways of searching.
+## How it works
 
-## How retrieval works
+1. `prepare_data.py` loads the documentation and synthetic incidents in `data/` and splits them into chunks.
+2. `build_index.py` embeds the chunks and stores them in a persistent ChromaDB collection.
+3. AKSTAR combines semantic search and BM25 rankings, then reranks the candidates with a cross-encoder.
+4. The pipeline supplies the retrieved context to Ollama and returns a structured response with source IDs and an insufficient-evidence flag.
 
-1. [Prepare the data](prepare_data.py). Load public technical documentation and synthetic incident examples, then split the records into chunks.
-2. [Build the index](build_index.py). Embed the chunks and store them with their IDs and metadata in a persistent ChromaDB collection.
-3. [Search and combine](akstar/retrieval.py). Run cosine similarity search and BM25 separately. Reciprocal rank fusion combines the two rankings by chunk ID.
-4. [Rerank the candidates](akstar/reranker.py). A cross-encoder scores each query and passage together to reorder the shortlist.
+## Setup
 
-## Example
+Run commands from the repository root. Install Python and [Ollama](https://ollama.com/), then install the Python dependencies:
 
-With the Python dependencies installed and the source data in place, run these commands from the repository root to prepare the index.
+```bash
+pip install fastapi uvicorn python-multipart pydantic ollama pillow pytesseract sentence-transformers chromadb rank-bm25 langchain-text-splitters numpy
+```
+
+For the Streamlit page, evaluation scripts, and tests, also install:
+
+```bash
+pip install streamlit mlflow pytest
+```
+
+Pull the model and make sure Ollama is running:
+
+```bash
+ollama pull qwen2.5:3b
+```
+
+For image analysis, install the [Tesseract OCR engine](https://github.com/tesseract-ocr/tesseract) and ensure the `tesseract` executable is available on your PATH. The embedding and reranking models download on first use.
+
+Prepare the data and build the index:
 
 ```bash
 python prepare_data.py
 python build_index.py
 ```
 
-Then try a query in Python.
+Re-run both commands after changing the source documents or incidents. The index is stored in `data/chroma_db/`.
 
-```python
-from akstar.retrieval import hybrid_search
-from akstar.reranker import rerank
+## Run the API
 
-query = "HikariPool connection request timed out"
-candidates = hybrid_search(query, top_k=10)
-for rank, chunk in enumerate(rerank(query, candidates, top_k=5), start=1):
-    print(rank, chunk["chunk_id"], chunk["document_chunk"][:160])
+```bash
+uvicorn akstar.api:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` for the interactive API documentation. The API provides:
+
+- `GET /health` to check the service.
+- `POST /analyze` to analyze a JSON request such as `{"query": "HikariPool connection request timed out"}`.
+- `POST /analyze-image` to upload a PNG or JPEG as multipart form field `file`, with an optional `query` field. Images are limited to 5 MB.
+
+For example:
+
+```bash
+curl -X POST http://127.0.0.1:8000/analyze -H "Content-Type: application/json" -d '{"query":"HikariPool connection request timed out"}'
+```
+
+Responses include a problem summary, possible causes and troubleshooting steps with source IDs, an insufficient-evidence flag, and any clarification questions.
+
+## Streamlit page
+
+```bash
+streamlit run app.py
+```
+
+The page currently displays an introduction only; the analysis interface is still in development. Use the API to submit queries and images.
+
+## Evaluation and tests
+
+The evaluation scripts use `data/eval_dataset.json` and log results to an MLflow server at `http://127.0.0.1:5000`. Start the server in a separate terminal:
+
+```bash
+mlflow server --host 127.0.0.1 --port 5000
+```
+
+With the index prepared and Ollama running, evaluate retrieval or generation:
+
+```bash
+python evaluate_retrieval.py
+python evaluate_generation.py --smoke
+python evaluate_generation.py
+```
+
+Retrieval evaluation compares semantic, BM25, hybrid, and reranked results. Generation evaluation measures abstention accuracy, topic coverage, and latency; `--smoke` runs the first two examples. Generation results are written to `data/generation_smoke.json` or `data/generation_eval_results.json`.
+
+Run the test suite from the repository root:
+
+```bash
+python -m pytest
 ```
 
 ## Project status
 
-The repository contains retrieval and reranking code. The [comparison script](tests/test_retrieval.py) is still in progress. My next step is to check which methods bring the most relevant sources to the top.
-
-The longer-term goal is to suggest possible causes and troubleshooting checks, cite the supporting passages, and flag cases where the evidence is insufficient.
+AKSTAR is under development. The included data covers selected technical topics and synthetic incidents; retrieval quality and generated diagnoses still need evaluation. Treat its suggestions as starting points for investigation and verify them against the cited evidence.
