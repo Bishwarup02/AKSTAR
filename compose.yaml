@@ -1,0 +1,31 @@
+services:
+
+  backend:
+    image: akstar-backend:v1
+
+    ports:
+      - "127.0.0.1:8001:8000"
+
+    environment:
+      OLLAMA_HOST: http://host.docker.internal:11434
+      HF_HOME: /models
+
+    volumes:
+      - chroma_data:/app/data/chroma_db
+      - model_cache:/models
+
+  frontend:
+    image: akstar-frontend:v1
+
+    ports:
+      - "127.0.0.1:8502:8501"
+
+    environment:
+      API_URL: http://backend:8000
+
+    depends_on:
+      - backend
+
+volumes:
+  chroma_data:
+  model_cache:

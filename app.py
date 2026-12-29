@@ -8,6 +8,12 @@ API_URL = os.getenv(
     "http://127.0.0.1:8000"
 )
 
+st.set_page_config(
+    page_title="AKSTAR",
+    page_icon="data/logo/akstar-icon.ico",
+    layout="wide"
+)
+
 left, center, right = st.columns([1, 2, 1])
 
 with center:
