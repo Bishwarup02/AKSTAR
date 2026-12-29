@@ -2,7 +2,7 @@
 
 <p align="center"><img src="data/logo/akstar-loading.svg" width="250" alt="AKSTAR logo"></p>
 
-<p align="center">***AI-powered Knowledge System for Troubleshooting, Analysis and Resolution***</p>
+<p align="center">AI-powered Knowledge System for Troubleshooting, Analysis and Resolution</p>
 
 
 AKSTAR is a production support assistant in development. It searches technical documentation and example incidents for evidence, then uses a local language model to suggest possible causes and troubleshooting steps. It also accepts screenshots containing error messages and extracts their text with OCR.
